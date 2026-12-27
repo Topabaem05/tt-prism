@@ -181,6 +181,11 @@ fixed runtime budget, 60 frames is the best current tradeoff on both games.
   was implemented and measured, but slowed the 10-frame ttsim run to 5.833 s
   (+16%) versus 5.011 s, so it was reverted. Re-test that path only with native
   silicon profiling, where allocation and dispatch costs differ from ttsim.
+* Static weights are now allocated with `ttnn.L1_MEMORY_CONFIG` (all three
+  matrices fit well inside a Tensix core's L1). A K=160 matmul microbenchmark
+  changed ~0.130 s -> ~0.127 s (~2%) with bit-identical results; the warm
+  10-frame end-to-end run measured 4.223 s versus 4.263 s, within noise. Keep
+  for P150 silicon because keeping weights in L1 avoids repeated DRAM fetches.
   [ttnn.matmul API](https://docs.tenstorrent.com/tt-metal/latest/ttnn/ttnn/api/ttnn.matmul.html),
   [MatmulMultiCoreReuseMultiCastProgramConfig](https://docs.tenstorrent.com/tt-metal/latest/ttnn/ttnn/api/ttnn.MatmulMultiCoreReuseMultiCastProgramConfig.html)
 * **Metal Trace** can capture the repeated graph once and replay it per frame,

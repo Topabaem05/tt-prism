@@ -59,9 +59,12 @@ def _conv_stack_matrix(weights: np.ndarray) -> np.ndarray:
     return matrix
 
 
-def _to_device(ttnn, array: np.ndarray, device, dtype):
+def _to_device(ttnn, array: np.ndarray, device, dtype, memory_config=None):
     tensor = torch.from_numpy(np.ascontiguousarray(array, dtype=np.float32))
-    return ttnn.from_torch(tensor, dtype=dtype, layout=ttnn.TILE_LAYOUT, device=device)
+    kwargs = {"dtype": dtype, "layout": ttnn.TILE_LAYOUT, "device": device}
+    if memory_config is not None:
+        kwargs["memory_config"] = memory_config
+    return ttnn.from_torch(tensor, **kwargs)
 
 
 def _from_device(ttnn, tensor) -> np.ndarray:
@@ -85,10 +88,11 @@ def _prepare_weights(ttnn, device, packed_weights: bytes, dtype) -> dict[str, ob
     """Decode BFP8 weights and upload each static matrix to the device once."""
 
     weights = golden.unpack_bfp8_b_tiles(packed_weights, golden.kReferenceModelTiles)
+    l1 = ttnn.L1_MEMORY_CONFIG
     return {
-        "proj": _to_device(ttnn, _weight_matrix(weights, "proj"), device, dtype),
-        "conv_stack": _to_device(ttnn, _conv_stack_matrix(weights), device, dtype),
-        "head": _to_device(ttnn, _weight_matrix(weights, "head"), device, dtype),
+        "proj": _to_device(ttnn, _weight_matrix(weights, "proj"), device, dtype, l1),
+        "conv_stack": _to_device(ttnn, _conv_stack_matrix(weights), device, dtype, l1),
+        "head": _to_device(ttnn, _weight_matrix(weights, "head"), device, dtype, l1),
     }
 
 

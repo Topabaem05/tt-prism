@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Render a 32B/px G-Buffer frame sequence on real TT-NN/ttsim and compare to Golden.
 
-The arithmetic path (projection GEMM, nine 3x3 convolution tap GEMMs with DST
-accumulation, SiLU, output-head GEMM, energy clamp) executes through TT-NN on
-the simulator-backed Blackhole device.  Host code only decodes 32B sticks,
-performs spatial edge replication for each tap, multiplies the light gate, and
-packs R11G11B10/PixelShuffle output for presentation.
+The arithmetic path (projection GEMM with fused SiLU, one K=160 3x3 conv
+matmul with fused SiLU, output-head GEMM, and host-side energy clamp) executes
+through TT-NN on the simulator-backed Blackhole device. Host code only decodes
+32B sticks, performs spatial edge replication into the K=160 patch tensor,
+multiplies the light gate, and packs R11G11B10/PixelShuffle output.
 
 Run inside the tt-hyrender-ttsim container (see scripts/run_ttsim.sh).
 """

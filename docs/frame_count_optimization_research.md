@@ -121,9 +121,12 @@ observed worst hidden frame, keep the full 180-frame audit as a periodic run.
 This policy is now implemented in `sim/frame_sampling.py` and exposed as
 `ttsim_render_verify.py --sampling burst --burst-segments 3 --burst-length 20`
 plus `run_ttsim.sh --render-only`. A real 60-frame STK run selected source
-indices 20-39, 80-99 and 140-159 and took 62.1 s of `ttsim` wall time in the
-current host load (vs 141.3 s for the earlier 180-frame run), with PCC mean
-0.998932 and PSNR mean 78.391 dB-matching the exact-subset prediction.
+indices 20-39, 80-99 and 140-159 and took 62.1 s of `ttsim` wall time before the
+throughput changes (vs 141.3 s for the earlier 180-frame run), with PCC mean
+0.998932 and PSNR mean 78.391 dB matching the pre-optimization exact-subset
+prediction. After the conv-stack/SiLU/host-clamp optimizations below, the same
+60-frame run took 23.98 s (mean 0.393 s/frame) with PCC mean 0.999085, PSNR
+mean 79.408 dB and hidden max 0.002818.
 
 The order should follow variance, not a fixed frame count: compare the running
 mean/worst error and stop once the configured CI or margin is stable. For a
@@ -159,15 +162,20 @@ fixed runtime budget, 60 frames is the best current tradeoff on both games.
   static weight tensor count also drops from 11 to 3.
 * Projection and conv matmuls now use TT-NN's fused SiLU activation
   (`ttnn.UnaryWithParam(ttnn.UnaryOpType.SILU)`), removing two separate device
-  ops (the device graph is projection matmul, conv matmul, head matmul and
-  clamp). Across 10-frame A/B runs fused SiLU measured 5.011-5.273 s versus
+  ops. Across 10-frame A/B runs fused SiLU measured 5.011-5.273 s versus
   5.076 s for the separate-SiLU graph, within roughly 5% ttsim noise, with
   identical metrics; it is retained for the smaller device graph and potential
   real-silicon dispatch savings, without claiming a ttsim speedup.
-  A separate buffer-reuse experiment (`allocate_tensor_on_device` +
-  `copy_host_to_device_tensor` + `optional_output_tensor`, plus host-side
-  clamp) was also implemented and measured, but slowed the 10-frame ttsim run
-  to 5.833 s (+16%), so it was reverted. Re-test that path only with native
+* The head-output `[0,1]` clamp was moved from a separate device op to the
+  host after `to_torch`; the decoded values are bit-identical. The 10-frame A/B
+  changed 5.273 s -> 4.263 s (-19.2%), leaving only three device matmuls per
+  frame. The final 60-frame STK burst run took 23.98 s (mean 0.393 s/frame),
+  down from 62.1 s for the same 60-frame subset before throughput changes and
+  from 141.3 s for the original 180-frame baseline (-83.0% wall time).
+* A separate buffer-reuse experiment (`allocate_tensor_on_device` +
+  `copy_host_to_device_tensor` + `optional_output_tensor`, with host clamp)
+  was implemented and measured, but slowed the 10-frame ttsim run to 5.833 s
+  (+16%) versus 5.011 s, so it was reverted. Re-test that path only with native
   silicon profiling, where allocation and dispatch costs differ from ttsim.
   [ttnn.matmul API](https://docs.tenstorrent.com/tt-metal/latest/ttnn/ttnn/api/ttnn.matmul.html),
   [MatmulMultiCoreReuseMultiCastProgramConfig](https://docs.tenstorrent.com/tt-metal/latest/ttnn/ttnn/api/ttnn.MatmulMultiCoreReuseMultiCastProgramConfig.html)

@@ -135,12 +135,12 @@ def shade_ttnn(
     hidden_tt = accumulator
     out_tt = ttnn.matmul(hidden_tt, w_head)
     retained.append(out_tt)
-    out_tt = ttnn.clamp(out_tt, 0.0, 1.0)
-    retained.append(out_tt)
     ttnn.synchronize_device(device)
 
     hidden = _from_device(ttnn, hidden_tt)[:, :8].reshape(height, width, 8).astype(np.float32)
-    output_head = _from_device(ttnn, out_tt)[:, :12].reshape(height, width, 12).astype(np.float32)
+    output_head = np.clip(
+        _from_device(ttnn, out_tt)[:, :12].reshape(height, width, 12), 0.0, 1.0
+    ).astype(np.float32)
 
     gate = _gate(decoded)
     subpixels = output_head * gate[..., None]

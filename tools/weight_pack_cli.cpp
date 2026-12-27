@@ -2,9 +2,11 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <iostream>
 #include <span>
 #include <stdexcept>
@@ -15,7 +17,9 @@ namespace {
 
 void usage() {
     std::cerr << "usage: hyrender_pack_weights --input weights.f32 --output weights.bfp8 --tile-count N\n"
-              << "       hyrender_pack_weights --default-reference --output weights.bfp8\n";
+              << "       hyrender_pack_weights --default-reference --output weights.bfp8\n"
+              << "       hyrender_pack_weights --preset smoke3|full168 --output weights.bfp8\n"
+              << "       hyrender_pack_weights --from-reparam-npz <path> --output weights.bfp8\n";
 }
 
 std::vector<uint8_t> read_bytes(const std::filesystem::path& path) {
@@ -54,6 +58,8 @@ int main(int argc, char** argv) {
         std::filesystem::path output_path;
         uint32_t tile_count = 0;
         bool default_reference = false;
+        std::string preset;
+        std::filesystem::path reparam_npz;
 
         for (int i = 1; i < argc; ++i) {
             const std::string arg = argv[i];
@@ -71,6 +77,10 @@ int main(int argc, char** argv) {
                 tile_count = static_cast<uint32_t>(std::stoul(next()));
             } else if (arg == "--default-reference") {
                 default_reference = true;
+            } else if (arg == "--preset") {
+                preset = next();
+            } else if (arg == "--from-reparam-npz") {
+                reparam_npz = next();
             } else if (arg == "--help" || arg == "-h") {
                 usage();
                 return 0;
@@ -85,7 +95,43 @@ int main(int argc, char** argv) {
         }
 
         std::vector<float> weights;
-        if (default_reference) {
+        if (!reparam_npz.empty()) {
+            if (output_path.empty()) {
+                throw std::runtime_error("--from-reparam-npz requires --output");
+            }
+            // The RepVGG export lives in golden_py.model_reparam (PyTorch
+            // optional).  Delegate NPZ loading to the dev Python helper and
+            // read back the canonical 182,784-byte BFP8_b blob.
+            const std::filesystem::path tmp_packed =
+                std::filesystem::temp_directory_path() /
+                ("hyrender_full168_" + std::to_string(static_cast<unsigned long long>(
+                    std::hash<std::string>{}(reparam_npz.string()))) + ".bfp8");
+            const std::string command =
+                "PYTHONPATH=. python3 -m golden_py.model_reparam --export-npz \"" +
+                reparam_npz.string() + "\" \"" + tmp_packed.string() + "\"";
+            if (std::system(command.c_str()) != 0) {
+                throw std::runtime_error("reparam NPZ export failed");
+            }
+            const auto packed = read_bytes(tmp_packed);
+            std::filesystem::remove(tmp_packed);
+            if (packed.size() != static_cast<size_t>(hyrender::kFullModelPackedBytes)) {
+                throw std::runtime_error("reparam export produced unexpected byte count");
+            }
+            write_bytes(output_path, packed);
+            std::cout << "packed full168 weights from " << reparam_npz
+                      << ": " << packed.size() << " bytes -> " << output_path << '\n';
+            return 0;
+        } else if (!preset.empty()) {
+            if (preset == "smoke3") {
+                weights = hyrender::make_reference_model_weights();
+                tile_count = hyrender::kReferenceModelTiles;
+            } else if (preset == "full168") {
+                weights = hyrender::make_full168_reference_weights();
+                tile_count = hyrender::kFullModelTiles;
+            } else {
+                throw std::runtime_error("unknown --preset: " + preset);
+            }
+        } else if (default_reference) {
             weights = hyrender::make_reference_model_weights();
             tile_count = hyrender::kReferenceModelTiles;
         } else {

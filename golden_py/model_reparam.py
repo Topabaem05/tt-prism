@@ -534,6 +534,133 @@ def reparameterize(block: Any) -> "nn.Conv2d":
     return block.reparameterize()
 
 
+def _full168_default_array():
+    from . import golden_ref
+    return golden_ref.full168_reference_weights().reshape(golden_ref.kFullModelTiles, 1024)
+
+
+def _merged_repconv_kernel(block: Any):
+    """Return a [32,32,3,3] kernel for a RepVGGBlock/Conv2d/array-like block."""
+
+    if TORCH_AVAILABLE and isinstance(block, RepVGGBlock):
+        kernel, _bias = block.get_equivalent_kernel_bias()
+        return kernel.detach().cpu()
+    if TORCH_AVAILABLE and isinstance(block, nn.Conv2d):
+        return block.weight.detach().cpu()
+    if isinstance(block, Mapping):
+        for key in ("rbr_reparam.weight", "weight", "kernel"):
+            if key in block:
+                block = block[key]
+                break
+    if TORCH_AVAILABLE and isinstance(block, torch.Tensor):
+        return block.detach().cpu()
+    return block
+
+
+def export_reparam_full168_bfp8(state_dict_or_module: Any, out_path: Any) -> bytes:
+    """Export four merged RepVGG 3x3 layers plus Stage 0/5/6 into 168 BFP8 tiles.
+
+    The exported layout is frozen by include/hyrender/device_kernel_abi.hpp:
+    tiles 0..3 Stage 0, 4..147 four RepConv layers (9 taps x 4 branches),
+    148..159 Stage 5 temporal fusion, 160..163 RGB head, 164..167 hidden head.
+    A merged 3x3 RepVGG kernel is written into branch 0 of each tap and scaled
+    by 1/gamma0 (2x) so the fixed golden branch coefficient gamma0=0.5 yields
+    exactly the merged kernel.  Stage 0/5/6 packets may be supplied directly as
+    arrays with shapes [4,32,32], [12,32,32], [4,32,32], [4,32,32]; omitted
+    packets keep the deterministic reference initialization.
+    """
+
+    import numpy as _np
+    from pathlib import Path as _Path
+    from . import golden_ref
+
+    weights = _full168_default_array().astype(_np.float32).copy()
+    source = state_dict_or_module
+    blocks = None
+    packets: Mapping[str, Any] = {}
+    if isinstance(source, Mapping):
+        packets = source
+        for key in ("repconv_layers", "blocks", "repvgg_layers"):
+            if key in source:
+                blocks = source[key]
+                break
+        if blocks is None:
+            candidate = []
+            for idx in range(4):
+                for key in (f"repconv_{idx}", f"repconv.{idx}", f"block{idx}", f"blocks.{idx}"):
+                    if key in source:
+                        candidate.append(source[key])
+                        break
+            if len(candidate) == 4:
+                blocks = candidate
+    else:
+        for attr in ("repconv_layers", "blocks", "repvgg_layers"):
+            if hasattr(source, attr):
+                blocks = getattr(source, attr)
+                break
+        for attr, key in (("stage0", "stage0"), ("stage5", "stage5"),
+                          ("stage6_rgb", "stage6_rgb"), ("stage6_hidden", "stage6_hidden")):
+            if hasattr(source, attr):
+                packets[key] = getattr(source, attr)
+
+    if blocks is not None:
+        if len(blocks) != 4:
+            raise ValueError(f"expected 4 RepConv layers, got {len(blocks)}")
+        for layer, block in enumerate(blocks):
+            kernel = _merged_repconv_kernel(block)
+            if TORCH_AVAILABLE and isinstance(kernel, torch.Tensor):
+                array = kernel.detach().float().cpu().numpy()
+            else:
+                array = _np.asarray(kernel, dtype=_np.float32)
+            if array.shape != (32, 32, 3, 3):
+                raise ValueError(f"RepConv layer {layer} kernel must be [32,32,3,3], got {array.shape}")
+            for tap in range(9):
+                dy, dx = divmod(tap, 3)
+                tile = golden_ref.kStage1TileBase + layer * golden_ref.kTilesPerRepConvLayer + tap * 4
+                # Fixed gamma[0] = 0.5 in golden/device fusion; scale by 2.
+                weights[tile] = (array[:, :, dy, dx] * 2.0).reshape(-1)
+
+    for key, tile_base, tile_count in (
+        ("stage0", golden_ref.kStage0TileBase, 4),
+        ("stage5", golden_ref.kStage5TileBase, 12),
+        ("stage6_rgb", golden_ref.kStage6RgbTileBase, 4),
+        ("stage6_hidden", golden_ref.kStage6HiddenTileBase, 4),
+    ):
+        if key not in packets:
+            continue
+        value = packets[key]
+        if TORCH_AVAILABLE and isinstance(value, torch.Tensor):
+            value = value.detach().float().cpu().numpy()
+        array = _np.asarray(value, dtype=_np.float32)
+        if array.size != tile_count * 1024:
+            raise ValueError(f"{key} must contain {tile_count * 1024} weights, got {array.size}")
+        weights[tile_base : tile_base + tile_count] = array.reshape(tile_count, 1024)
+
+    packed = golden_ref.pack_bfp8_b_tiles(weights.reshape(-1), golden_ref.kFullModelTiles)
+    path = _Path(out_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(packed)
+    return packed
+
+
+def _cli() -> None:
+    import sys
+    if len(sys.argv) >= 4 and sys.argv[1] == "--export-npz":
+        import numpy as _np
+        with _np.load(sys.argv[2], allow_pickle=False) as data:
+            state = {key: data[key] for key in data.files}
+        packed = export_reparam_full168_bfp8(state, sys.argv[3])
+        print(f"exported full168 RepVGG weights: {len(packed)} bytes -> {sys.argv[3]}")
+        return
+    if not TORCH_AVAILABLE:
+        print(
+            "golden_py.model_reparam self-test skipped: PyTorch is not installed "
+            f"({type(_TORCH_IMPORT_ERROR).__name__}: {_TORCH_IMPORT_ERROR})."
+        )
+        return
+    _self_test()
+
+
 def _self_test() -> None:
     import torch as _torch
 
@@ -647,10 +774,4 @@ def _self_test() -> None:
 
 
 if __name__ == "__main__":  # pragma: no cover - manual self-test entry point
-    if not TORCH_AVAILABLE:
-        print(
-            "golden_py.model_reparam self-test skipped: PyTorch is not installed "
-            f"({type(_TORCH_IMPORT_ERROR).__name__}: {_TORCH_IMPORT_ERROR})."
-        )
-    else:
-        _self_test()
+    _cli()

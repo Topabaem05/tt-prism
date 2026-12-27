@@ -140,6 +140,26 @@ if(BUILD_TESTING)
             COMMAND "${HYRENDER_CAPTURE_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/sim_gates/test_synthetic_capture.py"
             WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
     endif()
+
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/sim_gates/test_m1_full168_reference.cpp")
+        add_executable(test_m1_full168_reference tests/sim_gates/test_m1_full168_reference.cpp)
+        target_link_libraries(test_m1_full168_reference PRIVATE hyrender::hyrender)
+        target_compile_options(test_m1_full168_reference PRIVATE ${HYRENDER_WARN_FLAGS} -ffp-contract=off)
+    endif()
+
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/sim_gates/test_m1_full168_parity.py" AND Python3_Interpreter_FOUND)
+        set(HYRENDER_FULL168_PYTHON "${Python3_EXECUTABLE}")
+        if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.venv/bin/python")
+            set(HYRENDER_FULL168_PYTHON "${CMAKE_CURRENT_SOURCE_DIR}/.venv/bin/python")
+        endif()
+        add_test(NAME gate_m1_full168
+            COMMAND "${HYRENDER_FULL168_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/sim_gates/test_m1_full168_parity.py"
+                    --helper "$<TARGET_FILE:test_m1_full168_reference>"
+                    --weights "${CMAKE_CURRENT_SOURCE_DIR}/sim/reference_weights_full168.bfp8"
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+        set_tests_properties(gate_m1_full168 PROPERTIES
+            ENVIRONMENT "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}")
+    endif()
 endif()
 
 install(TARGETS hyrender hyrender_cli hyrender_pack_weights

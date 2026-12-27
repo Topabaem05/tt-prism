@@ -1,6 +1,10 @@
 build/
 build-*/
+build*/
 .cache/
+**/__MACOSX/
+._*
+*.mp4
 **/__pycache__/
 *.pyc
 .pytest_cache/

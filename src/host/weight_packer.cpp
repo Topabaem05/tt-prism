@@ -153,6 +153,65 @@ std::vector<uint8_t> pack_reference_model_weights() {
     return pack_bfp8_b_tiles(weights, kReferenceModelTiles);
 }
 
+std::vector<float> make_full168_reference_weights() {
+    std::vector<float> weights(static_cast<size_t>(kFullModelWeightFloats), 0.0f);
+    for (uint32_t tile = 0; tile < kFullModelTiles; ++tile) {
+        for (uint32_t o = 0; o < 32u; ++o) {
+            for (uint32_t i = 0; i < 32u; ++i) {
+                const uint64_t idx =
+                    static_cast<uint64_t>(tile) * kBfp8TileElements +
+                    static_cast<uint64_t>(o) * 32ull + i;
+                double value = 0.0;
+                if (tile < kStage0TileCount) {
+                    // Stage 0: four 32x32 branch projections; the first branch
+                    // carries the diagonal identity prior.
+                    if (tile == 0u && o == i) {
+                        value = 1.0;
+                    }
+                    value += 0.04 * unit_hash(idx);
+                } else if (tile < kStage5TileBase) {
+                    // Stage 1..4: 9 spatial taps x 4 branch matrices per layer.
+                    // Center-tap branch 0 carries the identity-preserving prior.
+                    const uint32_t rel = tile - kStage1TileBase;
+                    const uint32_t tap = (rel % kTilesPerRepConvLayer) / 4u;
+                    const uint32_t branch = rel % 4u;
+                    if (tap == 4u && branch == 0u && o == i) {
+                        value = 1.2;
+                    }
+                    value += 0.03 * unit_hash(idx);
+                } else if (tile < kStage6RgbTileBase) {
+                    // Stage 5: six two-tile branches over (current, history).
+                    if (o == i) {
+                        value = 0.1;
+                    }
+                    value += 0.06 * unit_hash(idx);
+                } else if (tile < kStage6HiddenTileBase) {
+                    // Stage 6 RGB head: one 32x32 tile per 2x2 subpixel.
+                    const uint32_t subpixel = tile - kStage6RgbTileBase;
+                    if (o < 3u && i == ((subpixel * 3u + o) % 32u)) {
+                        value = 4.0;
+                    }
+                    value += 0.06 * unit_hash(idx);
+                } else {
+                    // Stage 6 hidden head: one 32x32 tile per hidden pair.
+                    const uint32_t pair = tile - kStage6HiddenTileBase;
+                    if (o < 2u && i == ((pair * 2u + o) % 32u)) {
+                        value = 4.0;
+                    }
+                    value += 0.06 * unit_hash(idx);
+                }
+                weights[static_cast<size_t>(idx)] = static_cast<float>(value);
+            }
+        }
+    }
+    return weights;
+}
+
+std::vector<uint8_t> pack_full168_reference_weights() {
+    const auto weights = make_full168_reference_weights();
+    return pack_bfp8_b_tiles(weights, kFullModelTiles);
+}
+
 double cosine_similarity(std::span<const float> a, std::span<const float> b) {
     if (a.empty() || a.size() != b.size()) {
         return 0.0;

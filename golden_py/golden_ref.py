@@ -23,6 +23,17 @@ from typing import Any, Optional, Tuple
 import numpy as np
 
 kReferenceModelTiles = 3
+kFullModelTiles = 168
+kFullModelPackedBytes = kFullModelTiles * 1088
+kStage0TileBase = 0
+kStage0TileCount = 4
+kRepConvLayers = 4
+kTilesPerRepConvLayer = 36
+kStage1TileBase = 4
+kStage5TileBase = 148
+kStage5TileCount = 12
+kStage6RgbTileBase = 160
+kStage6HiddenTileBase = 164
 kTileElements = 1024
 kTileBytes = 1088
 kBlockElements = 16
@@ -58,6 +69,57 @@ def reference_model_weights() -> np.ndarray:
             value = (0.5 if (o % 8) == i else 0.0) + 0.25 * float(_unit_hash(8192 + idx))
             weights[out_base + idx] = np.float32(value)
     return weights
+
+
+def full168_reference_weights() -> np.ndarray:
+    """Return the deterministic 168-tile (172,032-float) full-model weight bank.
+
+    Layout matches include/hyrender/device_kernel_abi.hpp:
+
+    * tiles 0..3: Stage 0 four 32x32 branch projections
+    * tiles 4..147: four RepConv layers x 9 spatial taps x 4 branch tiles
+    * tiles 148..159: Stage 5 six (current, history) branch pairs
+    * tiles 160..163: Stage 6 four 2x2-subpixel RGB head matrices
+    * tiles 164..167: Stage 6 four hidden-pair head matrices
+    """
+
+    weights = np.zeros(kFullModelTiles * kTileElements, dtype=np.float32)
+    for tile in range(kFullModelTiles):
+        for o in range(32):
+            for i in range(32):
+                idx = tile * kTileElements + o * 32 + i
+                value = 0.0
+                if tile < kStage0TileCount:
+                    if tile == 0 and o == i:
+                        value = 1.0
+                    value += 0.04 * float(_unit_hash(idx))
+                elif tile < kStage5TileBase:
+                    rel = tile - kStage1TileBase
+                    tap = (rel % kTilesPerRepConvLayer) // 4
+                    branch = rel % 4
+                    if tap == 4 and branch == 0 and o == i:
+                        value = 1.2
+                    value += 0.03 * float(_unit_hash(idx))
+                elif tile < kStage6RgbTileBase:
+                    if o == i:
+                        value = 0.1
+                    value += 0.06 * float(_unit_hash(idx))
+                elif tile < kStage6HiddenTileBase:
+                    subpixel = tile - kStage6RgbTileBase
+                    if o < 3 and i == ((subpixel * 3 + o) % 32):
+                        value = 4.0
+                    value += 0.06 * float(_unit_hash(idx))
+                else:
+                    pair = tile - kStage6HiddenTileBase
+                    if o < 2 and i == ((pair * 2 + o) % 32):
+                        value = 4.0
+                    value += 0.06 * float(_unit_hash(idx))
+                weights[idx] = np.float32(value)
+    return weights
+
+
+def pack_full168_reference_weights() -> bytes:
+    return pack_bfp8_b_tiles(full168_reference_weights(), kFullModelTiles)
 
 
 def pack_bfp8_b_tiles(weights: np.ndarray, tile_count: int) -> bytes:
@@ -226,6 +288,149 @@ def shade_numpy(
     rgb[0::2, 1::2, :] = subpixels[..., 3:6]
     rgb[1::2, 0::2, :] = subpixels[..., 6:9]
     rgb[1::2, 1::2, :] = subpixels[..., 9:12]
+    return rgb, hidden
+
+
+def _decode_aux16(aux_bytes: bytes | bytearray | memoryview, width: int, height: int) -> np.ndarray:
+    raw = np.frombuffer(aux_bytes, dtype=np.uint8)
+    expected = width * height * 16
+    if raw.size != expected:
+        raise ValueError(f"expected {expected} aux16 bytes for {width}x{height}, got {raw.size}")
+    lanes = raw.view("<u2").reshape(height, width, 8)
+    half = lanes[..., :5].copy().view("<f2").astype(np.float32)
+    half = np.nan_to_num(half, nan=65504.0, posinf=65504.0, neginf=-65504.0)
+    aux = np.zeros((height, width, 8), dtype=np.float32)
+    aux[..., :5] = half
+    aux[..., 5:8] = lanes[..., 5:8].astype(np.float32)
+    return aux
+
+
+def _full168_input32(
+    shade32_bytes: bytes | bytearray | memoryview,
+    aux16_bytes_or_none: bytes | bytearray | memoryview | None,
+    width: int,
+    height: int,
+) -> tuple[np.ndarray, np.ndarray]:
+    base = _decode_input(shade32_bytes, width, height)
+    x = np.zeros((height, width, 32), dtype=np.float32)
+    x[..., :16] = base
+    if aux16_bytes_or_none is not None:
+        aux = _decode_aux16(aux16_bytes_or_none, width, height)
+        x[..., 16:24] = aux
+        cam_x = aux[..., 0]
+        cam_y = aux[..., 1]
+        obj_x = aux[..., 2]
+        obj_y = aux[..., 3]
+        x[..., 24] = np.abs(cam_x)
+        x[..., 25] = np.abs(obj_x)
+        x[..., 26] = np.abs(cam_y)
+        x[..., 27] = np.abs(obj_y)
+        x[..., 28] = ((aux[..., 5].astype(np.int32) & 1) != 0).astype(np.float32)
+        x[..., 29] = (aux[..., 6] != 0).astype(np.float32)
+        x[..., 30] = (aux[..., 7] != 0).astype(np.float32)
+        x[..., 31] = np.sqrt(cam_x * cam_x + cam_y * cam_y + obj_x * obj_x + obj_y * obj_y)
+    return base, x
+
+
+def shade_numpy_full168(
+    shade32_bytes: bytes | bytearray | memoryview,
+    aux16_bytes_or_none: bytes | bytearray | memoryview | None,
+    packed_168_bytes: bytes | bytearray | memoryview,
+    width: Optional[int] = None,
+    height: Optional[int] = None,
+) -> Tuple[np.ndarray, np.ndarray]:
+    """NumPy golden for the 168-tile full model (48 B/px aware).
+
+    Returns (rgb [2H,2W,3] float32, hidden [H,W,8] float32).  The deterministic
+    architecture is documented in docs/milestone_status.md and
+    include/hyrender/device_kernel_abi.hpp; both C++ and the TT-Metal kernels
+    use the same 32-channel feature layout.
+    """
+
+    if len(packed_168_bytes) != kFullModelPackedBytes:
+        raise ValueError(
+            f"expected {kFullModelPackedBytes} packed full168 bytes, got {len(packed_168_bytes)}"
+        )
+    if width is None and height is None:
+        pixels = len(shade32_bytes) // kStickBytes
+        if pixels == 256 * 256:
+            width = height = 256
+        else:
+            raise ValueError("width and height are required for non-SimMicro inputs")
+    elif width is None or height is None:
+        raise ValueError("width and height must be provided together")
+    if width <= 0 or height <= 0:
+        raise ValueError("width and height must be positive")
+
+    tiles = unpack_bfp8_b_tiles(packed_168_bytes, kFullModelTiles).reshape(kFullModelTiles, 32, 32)
+    base, x = _full168_input32(shade32_bytes, aux16_bytes_or_none, width, height)
+    light_x = x[..., 6]
+    light_y = x[..., 7]
+    gate = np.clip(np.float32(1.5) * np.sqrt(light_x * light_x + light_y * light_y),
+                   np.float32(0.0), np.float32(1.0))
+    gate = np.where((light_x == 0.0) & (light_y == 0.0), np.float32(0.0), gate)
+
+    # Stage 0: four branch projections combined deterministically.
+    beta0 = np.array([0.4, 0.3, 0.2, 0.1], dtype=np.float32)
+    acc0 = np.zeros((height, width, 32), dtype=np.float32)
+    for branch in range(4):
+        acc0 += beta0[branch] * (x @ tiles[branch].T)
+    h = _silu(acc0)
+
+    # Stage 1..4: 4 layers x 9 taps x 4 branch matrices, fold branches equally.
+    gamma = np.array([0.5, 0.25, 0.15, 0.10], dtype=np.float32)
+    for layer in range(kRepConvLayers):
+        padded = np.pad(h, ((1, 1), (1, 1), (0, 0)), mode="edge")
+        acc = np.zeros((height, width, 32), dtype=np.float32)
+        for tap in range(9):
+            dy, dx = divmod(tap, 3)
+            patch = padded[dy : dy + height, dx : dx + width, :]
+            base_tile = kStage1TileBase + layer * kTilesPerRepConvLayer + tap * 4
+            for branch in range(4):
+                acc += gamma[branch] * (patch @ tiles[base_tile + branch].T)
+        h = _silu(np.float32(0.9) * h + acc)
+
+    # Stage 5: temporal confidence fusion (12 tiles = 6 current/history pairs).
+    # Match the C++ reference and kernel layout: tile the eight hidden
+    # channels four times ([h0..h7, h0..h7, ...]) rather than repeating
+    # each scalar four times.
+    hist = np.tile(x[..., 8:16], 4)
+    if aux16_bytes_or_none is not None:
+        aux = _decode_aux16(aux16_bytes_or_none, width, height)
+        invalid = (((aux[..., 5].astype(np.int32) & 1) != 0) |
+                   (aux[..., 6] != 0) |
+                   (aux[..., 7] != 0))
+        alpha = np.where(invalid, np.float32(0.0), np.float32(0.35)).astype(np.float32)
+    else:
+        alpha = np.full((height, width), np.float32(0.35), dtype=np.float32)
+    delta = np.array([0.4, 0.25, 0.15, 0.10, 0.07, 0.03], dtype=np.float32)
+    tacc = np.zeros((height, width, 32), dtype=np.float32)
+    for branch in range(6):
+        w_cur = tiles[kStage5TileBase + branch * 2]
+        w_hist = tiles[kStage5TileBase + branch * 2 + 1]
+        tacc += delta[branch] * ((h @ w_cur.T) + alpha[..., None] * (hist @ w_hist.T))
+    fused = _silu(np.float32(0.85) * h + tacc)
+
+    # Stage 6: four RGB subpixel head tiles and four hidden-pair head tiles.
+    rgb = np.empty((height * 2, width * 2, 3), dtype=np.float32)
+    for subpixel in range(4):
+        z = fused @ tiles[kStage6RgbTileBase + subpixel].T
+        color = np.clip(z[..., :3], np.float32(0.0), np.float32(1.0)) * gate[..., None]
+        if subpixel == 0:
+            rgb[0::2, 0::2, :] = color
+        elif subpixel == 1:
+            rgb[0::2, 1::2, :] = color
+        elif subpixel == 2:
+            rgb[1::2, 0::2, :] = color
+        else:
+            rgb[1::2, 1::2, :] = color
+
+    hidden = np.empty((height, width, 8), dtype=np.float32)
+    for pair in range(4):
+        z = fused @ tiles[kStage6HiddenTileBase + pair].T
+        hidden[..., 2 * pair] = _silu(z[..., 0])
+        hidden[..., 2 * pair + 1] = _silu(z[..., 1])
+    _ = base
     return rgb, hidden
 
 
@@ -415,4 +620,13 @@ if __name__ == "__main__":
     sample = np.array([[0.0, 0.0, 0.0], [0.5, 1.0, 2.0], [0.1, 65000.0, 0.25]], dtype=np.float32)
     decoded = decode_r11g11b10(pack_r11g11b10(sample))
     print("r11_roundtrip", decoded.tolist())
+    full_packed = pack_full168_reference_weights()
+    assert len(full_packed) == kFullModelPackedBytes
+    restored_full = unpack_bfp8_b_tiles(full_packed, kFullModelTiles)
+    full_ref = full168_reference_weights()
+    cosine_full = float(np.dot(full_ref.astype(np.float64), restored_full.astype(np.float64)) /
+                        (np.linalg.norm(full_ref.astype(np.float64)) *
+                         np.linalg.norm(restored_full.astype(np.float64))))
+    print(f"full168 packed_bytes={len(full_packed)} bfp8_cosine={cosine_full:.6f}")
+    assert cosine_full >= 0.999
 

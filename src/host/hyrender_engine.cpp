@@ -98,9 +98,22 @@ struct HyRenderEngine::Impl {
     // Output head: tile 2 offset 128 [out=12][in=8].
     std::array<std::array<float, 8>, 12> w_out{};
 
+    // Full 168-tile model support (kept alongside the legacy 3-tile path).
+    bool full_model = false;
+    std::array<float, 32u * 32u> f_stage0{};
+    std::array<std::array<std::array<float, 32u * 32u>, 9u>, 4u> f_rep{};
+    std::array<float, 32u * 32u> f_s5_cur{};
+    std::array<float, 32u * 32u> f_s5_hist{};
+    std::array<std::array<float, 32u * 32u>, 4u> f_rgb{};
+    std::array<std::array<float, 32u * 32u>, 4u> f_hidden{};
+
     void shade_reference(std::span<const uint8_t> host_gbuffer_sticks_32b,
                          std::span<uint32_t> host_out_rgb_r11g11b10,
                          std::span<uint16_t> host_out_hidden_fp16) const;
+    void shade_reference_full168(std::span<const uint8_t> host_shade32,
+                                 std::span<const uint8_t> host_aux16,
+                                 std::span<uint32_t> host_out_rgb_r11g11b10,
+                                 std::span<uint16_t> host_out_hidden_fp16) const;
 };
 
 void HyRenderEngine::Impl::shade_reference(
@@ -258,6 +271,194 @@ void HyRenderEngine::Impl::shade_reference(
 
 }
 
+void HyRenderEngine::Impl::shade_reference_full168(
+    std::span<const uint8_t> host_shade32,
+    std::span<const uint8_t> host_aux16,
+    std::span<uint32_t> host_out_rgb_r11g11b10,
+    std::span<uint16_t> host_out_hidden_fp16) const {
+    const uint32_t width = this->width;
+    const uint32_t height = this->height;
+    const size_t pixel_count = static_cast<size_t>(width) * height;
+    const uint32_t halo_w = width + 2u;
+    const uint32_t halo_h = height + 2u;
+    const bool has_aux = !host_aux16.empty();
+
+    std::vector<float> x(pixel_count * 32u, 0.0f);
+    std::vector<float> gate(pixel_count, 0.0f);
+    std::vector<float> h(pixel_count * 32u, 0.0f);
+    std::vector<float> hnext(pixel_count * 32u, 0.0f);
+    std::vector<float> fused(pixel_count * 32u, 0.0f);
+    std::vector<float> padded(static_cast<size_t>(halo_h) * halo_w * 32u, 0.0f);
+
+    for (size_t p = 0; p < pixel_count; ++p) {
+        PackedPixelStick stick{};
+        std::memcpy(&stick, host_shade32.data() + p * kGBufferStickBytes,
+                    sizeof(PackedPixelStick));
+        float* xv = x.data() + p * 32u;
+        xv[0] = half_bits_to_float(stick.oct_normal_xy[0]);
+        xv[1] = half_bits_to_float(stick.oct_normal_xy[1]);
+        xv[2] = half_bits_to_float(stick.log_depth);
+        xv[3] = half_bits_to_float(stick.roughness_edge_prior);
+        xv[4] = static_cast<float>(stick.mat_id) / 65535.0f;
+        xv[5] = static_cast<float>(stick.uv_packed) / 65535.0f;
+        xv[6] = half_bits_to_float(stick.light_dir_env_code[0]);
+        xv[7] = half_bits_to_float(stick.light_dir_env_code[1]);
+        for (uint32_t c = 0; c < kHiddenChannels; ++c) {
+            xv[8u + c] = half_bits_to_float(stick.warped_prev_hidden[c]);
+        }
+        if (has_aux) {
+            MotionAuxStick aux{};
+            std::memcpy(&aux, host_aux16.data() + p * kMotionAuxStickBytes,
+                        sizeof(MotionAuxStick));
+            xv[16] = half_bits_to_float(aux.camera_mv[0]);
+            xv[17] = half_bits_to_float(aux.camera_mv[1]);
+            xv[18] = half_bits_to_float(aux.object_mv[0]);
+            xv[19] = half_bits_to_float(aux.object_mv[1]);
+            xv[20] = half_bits_to_float(aux.linear_depth);
+            xv[21] = static_cast<float>(aux.occlusion_mask) / 65535.0f;
+            xv[22] = static_cast<float>(aux.ui_mask) / 65535.0f;
+            xv[23] = static_cast<float>(aux.reactive_disocclusion_mask) / 65535.0f;
+            xv[24] = std::fabs(xv[16]);
+            xv[25] = std::fabs(xv[18]);
+            xv[26] = std::fabs(xv[17]);
+            xv[27] = std::fabs(xv[19]);
+            xv[28] = (aux.occlusion_mask & kOcclusionMaskOccluded) ? 1.0f : 0.0f;
+            xv[29] = (aux.ui_mask != 0u) ? 1.0f : 0.0f;
+            xv[30] = (aux.reactive_disocclusion_mask != 0u) ? 1.0f : 0.0f;
+            xv[31] = std::sqrt(xv[16] * xv[16] + xv[17] * xv[17] +
+                               xv[18] * xv[18] + xv[19] * xv[19]);
+        }
+        const float lx = xv[6];
+        const float ly = xv[7];
+        gate[p] = (lx == 0.0f && ly == 0.0f)
+                      ? 0.0f
+                      : std::clamp(1.5f * std::sqrt(lx * lx + ly * ly), 0.0f, 1.0f);
+    }
+
+    for (size_t p = 0; p < pixel_count; ++p) {
+        const float* xv = x.data() + p * 32u;
+        float* hv = h.data() + p * 32u;
+        for (uint32_t o = 0; o < 32u; ++o) {
+            const float* row = f_stage0.data() + o * 32u;
+            float acc = 0.0f;
+            for (uint32_t i = 0; i < 32u; ++i) {
+                acc += row[i] * xv[i];
+            }
+            hv[o] = silu_stable(acc);
+        }
+    }
+    // The reference build uses -ffp-contract=off; compute plain accumulations
+    // without FMA contraction to stay deterministic across compilers.
+
+    for (uint32_t layer = 0; layer < 4u; ++layer) {
+        // Build clamp-to-edge padded activation for this layer.
+        for (uint32_t py = 0; py < halo_h; ++py) {
+            const uint32_t cy = clamp_to_u32(static_cast<std::int64_t>(py) - 1,
+                                             height);
+            for (uint32_t px = 0; px < halo_w; ++px) {
+                const uint32_t cx = clamp_to_u32(static_cast<std::int64_t>(px) - 1,
+                                                 width);
+                const float* src = h.data() + (static_cast<size_t>(cy) * width + cx) * 32u;
+                float* dst = padded.data() + (static_cast<size_t>(py) * halo_w + px) * 32u;
+                std::memcpy(dst, src, 32u * sizeof(float));
+            }
+        }
+        for (uint32_t py = 0; py < height; ++py) {
+            for (uint32_t px = 0; px < width; ++px) {
+                const size_t p = static_cast<size_t>(py) * width + px;
+                float acc[32] = {};
+                for (uint32_t tap = 0; tap < 9u; ++tap) {
+                    const uint32_t dy = tap / 3u;
+                    const uint32_t dx = tap % 3u;
+                    const float* patch =
+                        padded.data() + (static_cast<size_t>(py + dy) * halo_w + (px + dx)) * 32u;
+                    const float* w = f_rep[layer][tap].data();
+                    for (uint32_t o = 0; o < 32u; ++o) {
+                        const float* row = w + o * 32u;
+                        float dot = 0.0f;
+                        for (uint32_t i = 0; i < 32u; ++i) {
+                            dot += row[i] * patch[i];
+                        }
+                        acc[o] += dot;
+                    }
+                }
+                const float* hv = h.data() + p * 32u;
+                float* ov = hnext.data() + p * 32u;
+                for (uint32_t o = 0; o < 32u; ++o) {
+                    ov[o] = silu_stable(0.9f * hv[o] + acc[o]);
+                }
+            }
+        }
+        h.swap(hnext);
+    }
+
+    for (size_t p = 0; p < pixel_count; ++p) {
+        const float* xv = x.data() + p * 32u;
+        float hist[32];
+        for (uint32_t i = 0; i < 32u; ++i) {
+            hist[i] = xv[8u + (i % 8u)];
+        }
+        float alpha = 0.35f;
+        if (has_aux) {
+            MotionAuxStick aux{};
+            std::memcpy(&aux, host_aux16.data() + p * kMotionAuxStickBytes,
+                        sizeof(MotionAuxStick));
+            const bool invalid =
+                (aux.occlusion_mask & kOcclusionMaskOccluded) != 0u ||
+                aux.ui_mask != 0u || aux.reactive_disocclusion_mask != 0u;
+            alpha = invalid ? 0.0f : 0.35f;
+        }
+        const float* hv = h.data() + p * 32u;
+        float* fv = fused.data() + p * 32u;
+        for (uint32_t o = 0; o < 32u; ++o) {
+            const float* rcur = f_s5_cur.data() + o * 32u;
+            const float* rhist = f_s5_hist.data() + o * 32u;
+            float acc = 0.0f;
+            for (uint32_t i = 0; i < 32u; ++i) {
+                acc += rcur[i] * hv[i] + alpha * rhist[i] * hist[i];
+            }
+            fv[o] = silu_stable(0.85f * hv[o] + acc);
+        }
+    }
+
+    const uint32_t out_w = width * kUpscaleFactor;
+    uint32_t* const out_rgb = host_out_rgb_r11g11b10.data();
+    uint16_t* const out_hidden = host_out_hidden_fp16.data();
+    for (size_t p = 0; p < pixel_count; ++p) {
+        const float* fv = fused.data() + p * 32u;
+        const uint32_t py = static_cast<uint32_t>(p / width);
+        const uint32_t px = static_cast<uint32_t>(p % width);
+        for (uint32_t subpixel = 0; subpixel < 4u; ++subpixel) {
+            const float* w = f_rgb[subpixel].data();
+            float color[3] = {};
+            for (uint32_t o = 0; o < 3u; ++o) {
+                const float* row = w + o * 32u;
+                float acc = 0.0f;
+                for (uint32_t i = 0; i < 32u; ++i) {
+                    acc += row[i] * fv[i];
+                }
+                color[o] = std::clamp(acc, 0.0f, 1.0f) * gate[p];
+            }
+            const uint32_t oy = py * 2u + (subpixel >> 1u);
+            const uint32_t ox = px * 2u + (subpixel & 1u);
+            out_rgb[static_cast<size_t>(oy) * out_w + ox] =
+                pack_r11g11b10(color[0], color[1], color[2]);
+        }
+        for (uint32_t pair = 0; pair < 4u; ++pair) {
+            const float* w = f_hidden[pair].data();
+            for (uint32_t j = 0; j < 2u; ++j) {
+                const float* row = w + j * 32u;
+                float acc = 0.0f;
+                for (uint32_t i = 0; i < 32u; ++i) {
+                    acc += row[i] * fv[i];
+                }
+                out_hidden[p * 8u + pair * 2u + j] =
+                    float_to_half_bits(silu_stable(acc));
+            }
+        }
+    }
+}
+
 RenderProfile profile_sim_micro() noexcept {
     return RenderProfile{4u, 4u, 64u, 64u, 32u, 6u};
 }
@@ -354,12 +555,70 @@ void HyRenderEngine::upload_weights_bfp8(std::span<const uint8_t> packed_bfp8_ti
     if (!impl_) {
         throw std::runtime_error("upload_weights_bfp8 on moved-from HyRenderEngine");
     }
-    constexpr size_t kExpectedBytes =
+    constexpr size_t kExpectedLegacyBytes =
         static_cast<size_t>(kReferenceModelTiles) * kBfp8TileBytes;
-    if (packed_bfp8_tiles.size() != kExpectedBytes) {
+    constexpr size_t kExpectedFullBytes =
+        static_cast<size_t>(kFullModelTiles) * kBfp8TileBytes;
+    const bool upload_full = packed_bfp8_tiles.size() == kExpectedFullBytes;
+    if (packed_bfp8_tiles.size() != kExpectedLegacyBytes && !upload_full) {
         throw std::invalid_argument(
-            "upload_weights_bfp8: expected " + std::to_string(kExpectedBytes) +
-            " bytes, got " + std::to_string(packed_bfp8_tiles.size()));
+            "upload_weights_bfp8: expected " + std::to_string(kExpectedLegacyBytes) +
+            " or " + std::to_string(kExpectedFullBytes) + " bytes, got " +
+            std::to_string(packed_bfp8_tiles.size()));
+    }
+
+    if (upload_full) {
+        const std::vector<float> all =
+            unpack_bfp8_b_tiles(packed_bfp8_tiles, kFullModelTiles);
+        const float beta0[4] = {0.4f, 0.3f, 0.2f, 0.1f};
+        const float gamma[4] = {0.5f, 0.25f, 0.15f, 0.10f};
+        const float delta[6] = {0.4f, 0.25f, 0.15f, 0.10f, 0.07f, 0.03f};
+        auto tile = [&](uint32_t index) -> const float* {
+            return all.data() + static_cast<size_t>(index) * kBfp8TileElements;
+        };
+        std::fill(impl_->f_stage0.begin(), impl_->f_stage0.end(), 0.0f);
+        for (uint32_t b = 0; b < 4u; ++b) {
+            const float* src = tile(kStage0TileBase + b);
+            for (size_t i = 0; i < 1024u; ++i) {
+                impl_->f_stage0[i] += beta0[b] * src[i];
+            }
+        }
+        for (uint32_t l = 0; l < 4u; ++l) {
+            for (uint32_t tap = 0; tap < 9u; ++tap) {
+                auto& dst = impl_->f_rep[l][tap];
+                std::fill(dst.begin(), dst.end(), 0.0f);
+                const uint32_t base_tile =
+                    kStage1TileBase + l * kTilesPerRepConvLayer + tap * 4u;
+                for (uint32_t b = 0; b < 4u; ++b) {
+                    const float* src = tile(base_tile + b);
+                    for (size_t i = 0; i < 1024u; ++i) {
+                        dst[i] += gamma[b] * src[i];
+                    }
+                }
+            }
+        }
+        std::fill(impl_->f_s5_cur.begin(), impl_->f_s5_cur.end(), 0.0f);
+        std::fill(impl_->f_s5_hist.begin(), impl_->f_s5_hist.end(), 0.0f);
+        for (uint32_t b = 0; b < 6u; ++b) {
+            const float* cur = tile(kStage5TileBase + b * 2u);
+            const float* hist = tile(kStage5TileBase + b * 2u + 1u);
+            for (size_t i = 0; i < 1024u; ++i) {
+                impl_->f_s5_cur[i] += delta[b] * cur[i];
+                impl_->f_s5_hist[i] += delta[b] * hist[i];
+            }
+        }
+        for (uint32_t s = 0; s < 4u; ++s) {
+            std::memcpy(impl_->f_rgb[s].data(), tile(kStage6RgbTileBase + s),
+                        1024u * sizeof(float));
+            std::memcpy(impl_->f_hidden[s].data(), tile(kStage6HiddenTileBase + s),
+                        1024u * sizeof(float));
+        }
+        impl_->full_model = true;
+        impl_->weights_loaded = true;
+        impl_->has_previous_frame = false;
+        impl_->prev_rgb.clear();
+        impl_->prev_hidden.clear();
+        return;
     }
 
     const std::vector<float> unpacked =
@@ -402,6 +661,7 @@ void HyRenderEngine::upload_weights_bfp8(std::span<const uint8_t> packed_bfp8_ti
     impl_->w_proj = proj;
     impl_->w_conv = conv;
     impl_->w_out = out;
+    impl_->full_model = false;
     impl_->weights_loaded = true;
     impl_->has_previous_frame = false;
     impl_->prev_rgb.clear();
@@ -438,9 +698,14 @@ void HyRenderEngine::render_frame(std::span<const uint8_t> host_gbuffer_sticks_3
             std::to_string(host_out_hidden_fp16.size()));
     }
 
-    im.shade_reference(host_gbuffer_sticks_32b,
-                       host_out_rgb_r11g11b10,
-                       host_out_hidden_fp16);
+    if (im.full_model) {
+        im.shade_reference_full168(host_gbuffer_sticks_32b, {}, host_out_rgb_r11g11b10,
+                                   host_out_hidden_fp16);
+    } else {
+        im.shade_reference(host_gbuffer_sticks_32b,
+                           host_out_rgb_r11g11b10,
+                           host_out_hidden_fp16);
+    }
     ++im.frames_rendered;
 }
 
@@ -498,6 +763,13 @@ void HyRenderEngine::render_frame_3d(std::span<const uint8_t> host_shade32,
             "render_frame_3d: output hidden size mismatch: expected " +
             std::to_string(im.hidden_words) + " words, got " +
             std::to_string(host_out_hidden_fp16.size()));
+    }
+
+    if (im.full_model) {
+        im.shade_reference_full168(host_shade32, host_aux16, host_out_rgb_r11g11b10,
+                                   host_out_hidden_fp16);
+        ++im.frames_rendered;
+        return;
     }
 
     im.shade_reference(host_shade32, host_out_rgb_r11g11b10, host_out_hidden_fp16);

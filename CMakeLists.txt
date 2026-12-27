@@ -1,0 +1,73 @@
+cmake_minimum_required(VERSION 3.24)
+
+project(tt_hyrender VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+include(GNUInstallDirs)
+include(CTest)
+
+set(HYRENDER_SOURCES
+    src/host/hyrender_engine.cpp
+    src/host/weight_packer.cpp
+    src/host/vulkan_interop.cpp
+    src/host/igbuffer_producer.cpp
+    src/host/noc_halo_model.cpp
+)
+
+add_library(hyrender STATIC ${HYRENDER_SOURCES})
+add_library(hyrender::hyrender ALIAS hyrender)
+
+target_include_directories(hyrender
+    PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+)
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(hyrender PRIVATE -Wall -Wextra -Wpedantic -ffp-contract=off)
+endif()
+
+add_executable(hyrender_cli tools/hyrender_cli.cpp)
+target_link_libraries(hyrender_cli PRIVATE hyrender::hyrender)
+
+add_executable(hyrender_pack_weights tools/weight_pack_cli.cpp)
+target_link_libraries(hyrender_pack_weights PRIVATE hyrender::hyrender)
+
+if(BUILD_TESTING)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/sim_gates/test_g0_static_l1_layout.cpp")
+        add_executable(test_g0_static_l1_layout tests/sim_gates/test_g0_static_l1_layout.cpp)
+        target_link_libraries(test_g0_static_l1_layout PRIVATE hyrender::hyrender)
+        add_test(NAME gate_g0 COMMAND test_g0_static_l1_layout)
+    endif()
+
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/sim_gates/test_g1_halo_deadlock.cpp")
+        add_executable(test_g1_halo_deadlock tests/sim_gates/test_g1_halo_deadlock.cpp)
+        target_link_libraries(test_g1_halo_deadlock PRIVATE hyrender::hyrender)
+        add_test(NAME gate_g1 COMMAND test_g1_halo_deadlock)
+    endif()
+
+    find_package(Python3 COMPONENTS Interpreter)
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/sim_gates/test_g2_ttsim_numerical.py" AND Python3_Interpreter_FOUND)
+        set(HYRENDER_TEST_PYTHON "${Python3_EXECUTABLE}")
+        if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.venv/bin/python")
+            set(HYRENDER_TEST_PYTHON "${CMAKE_CURRENT_SOURCE_DIR}/.venv/bin/python")
+        endif()
+        add_test(NAME gate_g2
+            COMMAND "${HYRENDER_TEST_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/sim_gates/test_g2_ttsim_numerical.py"
+                    --cli "$<TARGET_FILE:hyrender_cli>"
+                    --packer "$<TARGET_FILE:hyrender_pack_weights>"
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+        set_tests_properties(gate_g2 PROPERTIES
+            ENVIRONMENT "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}")
+    endif()
+endif()
+
+install(TARGETS hyrender hyrender_cli hyrender_pack_weights
+    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+)
+install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+

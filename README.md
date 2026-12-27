@@ -1,0 +1,91 @@
+# tt-hyrender
+
+Hybrid neural rendering reference implementation for the documented
+Tenstorrent/host-iGPU architecture. The repository runs its complete G0/G1/G2
+verification suite without a Tenstorrent card or the TT-Metal SDK, while the
+matching TT-Metal kernel sources and simulator environment script live in the
+tree for integration.
+
+The portable C++20 reference backend implements the 32-byte G-Buffer input
+contract, strip-mined L1 circular buffer layout, BFP8_b 1,088-byte face-tile
+packer, deterministic 2D NoC Halo exchange model, merged 3x3 neural shading
+with SiLU and energy clamp, and 2x PixelShuffle into R11G11B10 plus FP16 hidden
+state. The TT-Metal kernel sources and simulator environment script are kept as
+integration inputs; the default host build compiles and gates the portable
+reference backend.
+
+## Build and run
+
+```bash
+python3.12 -m venv .venv   # use a Python 3.10-3.13 with a NumPy wheel
+.venv/bin/python -m pip install -r requirements.txt
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo
+cmake --build build
+ctest --test-dir build --output-on-failure
+```
+
+`scripts/run_gates.sh` performs the same configure/build/test sequence and
+`--clean-after` removes build trees and Python caches when finished. The
+standalone `scripts/clean_build_cache.sh` can be run at any time.
+
+## Gates
+
+| Gate | Entry point | What passes locally |
+|---|---|---|
+| G0 | `test_g0_static_l1_layout` | L1 <= 1,260 KiB and Wormhole, 64-byte NoC alignment, BFP8_b tile/round-trip, half/R11G11B10 contract |
+| G1 | `test_g1_halo_deadlock` | SimMicro 4x4, 64x64 cores, 100 frames, four-way halo, zero deadlock timeouts, max boundary error <= 1e-3 |
+| G2 | `test_g2_ttsim_numerical.py` | SimMicro full frame vs NumPy Golden, PCC >= 0.992, PSNR >= 36 dB, zero-light luminance <= 1e-4 |
+
+G0/G1 test the portable architectural model. G2 is written to run the same
+binary with `TT_METAL_SIMULATOR`, `TT_METAL_SLOW_DISPATCH_MODE=1`, and
+`TT_METAL_DISABLE_SFPLOADMACRO=1` when a TT-Metal build is supplied; this
+environment records the reference backend result because no TT-Metal SDK or
+simulator library is installed. The TT-Metal kernels are integration sources
+and are not compiled by the default host build.
+
+## Simulator environment
+
+```bash
+source configs/sim_env.sh blackhole /opt/tt-sim/blackhole/libttsim_bh.so
+source configs/sim_env.sh emule
+```
+
+The script exports the three required variables and checks that the matching
+`soc_descriptor.yaml` sits beside the simulator library. See
+`configs/profiles.yaml` for the three RenderProfile definitions.
+
+## Layout and profiles
+
+The maximum profile (BlackholeP150, 12x9 cores, 160x128 low-resolution pixels
+per core) uses 1,257.75 KiB of circular buffers per core: `c_0` is strip
+double-buffered at 320 KiB, `c_8` is the single striped halo buffer at 344.25
+KiB, and the remaining six CBs use 593.5 KiB. Input is 1920x1152; the full 2x
+grid output is 3840x2304, with a 3840x2160 presentation crop metadata entry in
+the profile file. This keeps the SDD grid values intact while satisfying the
+1,260 KiB gate.
+
+The Blackhole display-crop/full-grid difference is an explicit ruling in
+`docs/architecture_contract.md`. Hardware compaction/layout adaptation for the
+TT-Metal BFP8_b tensor API is isolated to the optional backend; the reference
+packer byte layout is canonical for simulation and parity tests.
+
+## Tools
+
+```bash
+build/hyrender_pack_weights --default-reference --output weights.bfp8
+build/hyrender_cli --profile SimMicro --print-sizes
+build/hyrender_cli --profile SimMicro --input frame.bin --weights weights.bfp8 \
+  --rgb-out rgb.bin --hidden-out hidden.bin
+```
+
+See `docs/architecture_contract.md` for exact binary layouts and equations.
+`docs/verification.md` records the reproduced gate metrics and the TT-Metal
+hardware/simulator validation boundary.
+
+The optional real-simulator proof pipeline is documented in
+`docs/ttsim_verification.md`: `scripts/run_ttsim.sh` runs the production Halo
+protocol and five-RISC JIT compile checks on Colima ttsim, and
+`sim/ttsim_render_verify.py` renders SuperTuxKart 1.5 proxy-G-Buffer frames
+through TT-NN on ttsim. Curated images, clips and tt-npe/frame-budget evidence
+are under `artifacts/`.
+

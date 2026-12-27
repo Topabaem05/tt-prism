@@ -1,0 +1,20 @@
+TT-Metal 0.85.0 / ttsim v1.19.0 kernel compile and run smoke results
+(2026-12-27, macOS Apple M5 Pro, Colima profile ttsim, Docker linux/amd64)
+
+PASS: official hello-world compute kernel JIT compiled and executed
+  outputs: UNPACK/MATH/PACK responses printed by ttsim
+
+PASS: production BRISC kernel kernels/dataflow/brisc_ingress_egress.cpp
+  JIT compiled on RISCV_0 and returned with zero-strip runtime arguments
+
+PASS: shared Halo protocol kernels/dataflow/noc_halo_protocol.hpp
+  executed on RISCV_1 on 4x4 cores; production NRISC wrapper compiles against
+  the same header
+
+PASS: production TRISC kernel kernels/compute/trisc_neural_shade_sr.cpp
+  JIT compiled for UNPACK/MATH/PACK (TRISC0/1/2) and returned with
+  num_microbatches=0 / weight_tiles_total=0
+
+L1 allocation smoke:
+  SimMicro CB total 784128 B/core; full BlackholeP150 CB total 1287936 B/core
+  (1257.75 KiB), both accepted by CreateCircularBuffer and run on ttsim.

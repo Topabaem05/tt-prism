@@ -1,0 +1,36 @@
+{
+  "backend": "ttsim",
+  "tt_metal_version": "0.85.0",
+  "ttnn_version": "0.85.0",
+  "dtype": "bfloat8_b",
+  "width": 128,
+  "height": 72,
+  "output_width": 256,
+  "output_height": 144,
+  "input_files": [
+    "/workspace/.cache/stk_trace/gbuf128/frame_0000.bin"
+  ],
+  "frames": [
+    {
+      "frame": 0,
+      "input": "/workspace/.cache/stk_trace/gbuf128/frame_0000.bin",
+      "rgb_pcc": 1.0,
+      "rgb_psnr_db": Infinity,
+      "rgb_max_abs": 0.0,
+      "hidden_pcc": 0.9989548794618148,
+      "hidden_max_abs": 0.003120843321084976,
+      "output_mean_luminance": 0.0,
+      "ttsim_frame_wall_seconds": 0.8433850370056462,
+      "projection_shape": [
+        72,
+        128,
+        16
+      ],
+      "projection_min": -0.2578125,
+      "projection_max": 0.47265625,
+      "conv_taps": 9
+    }
+  ],
+  "zero_light": true,
+  "ttsim_total_wall_seconds": 1.1108906470035436
+}

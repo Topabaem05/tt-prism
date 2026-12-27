@@ -1,0 +1,8 @@
+/tmp/stk_run_video.log:31:[0;;m[0m[info   ] [IrrDriver Logger]: Using renderer: OpenGL 4.1
+/tmp/stk_run_video.log:37:[0;;m[0m[info   ] IrrDriver: OpenGL renderer: Apple M5 Pro
+/tmp/stk_run_video.log:121:[0;;m[2;37m[verbose  ] profile: Number of frames: 1445 time 12.595000, Average FPS: 114.728065
+/tmp/stk_run_video.log:132:[0;;m[2;37m[verbose  ] profile: min 46.815819  max 53.970543  av 51.004715
+/tmp/stk_lighthouse.log:43:[0;;m[0m[info   ] [IrrDriver Logger]: Using renderer: OpenGL 4.1
+/tmp/stk_lighthouse.log:49:[0;;m[0m[info   ] IrrDriver: OpenGL renderer: Apple M5 Pro
+/tmp/stk_lighthouse.log:184:[0;;m[2;37m[verbose  ] profile: Number of frames: 1205 time 11.026001, Average FPS: 109.287132
+/tmp/stk_lighthouse.log:195:[0;;m[2;37m[verbose  ] profile: min 49.175301  max 58.342720  av 54.428429

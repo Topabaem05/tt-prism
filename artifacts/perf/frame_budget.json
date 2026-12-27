@@ -1,0 +1,244 @@
+{
+  "method": "NoC cycles from tt-npe synthetic workload; compute from explicit FLOP counts and numbered TFLOP/s assumptions; host frame from STK 1.5 native profile",
+  "warnings": [
+    "ttsim wall time is not real-silicon FPS and is never used in this budget.",
+    "Per-core FPU TFLOP/s values are labelled assumptions; replace with measured Tensix GEMM estimator data when available.",
+    "NoC/strip-mining scheduling across multiple strips per core must be resolved for a production 3D pipeline; the NPE workload models the specified per-strip protocol."
+  ],
+  "profiles": {
+    "SimMicro": {
+      "profile": "SimMicro",
+      "cores": 16,
+      "pixels_per_core": 4096,
+      "pixels_per_frame": 65536,
+      "strips_per_frame": 2,
+      "frame_bytes": {
+        "input_32B": 2097152,
+        "rgb_16B": 1048576,
+        "hidden_16B": 1048576,
+        "total": 4194304,
+        "total_MiB": 4.0,
+        "at_60fps_GBps": 0.25165824
+      },
+      "compute": {
+        "compact_model_macs_per_px": 1504,
+        "padded_ttnn_macs_per_px": 11264,
+        "compact_total_GFLOPs": 0.197132288,
+        "padded_total_GFLOPs": 1.476395008,
+        "sdd_500k_params_total_GFLOPs": 65.536,
+        "compact_ms": {
+          "1TFLOPS_per_core": 0.012320768,
+          "8TFLOPS_per_core": 0.001540096
+        },
+        "padded_ms": {
+          "1TFLOPS_per_core": 0.09227468800000001,
+          "8TFLOPS_per_core": 0.011534336000000001
+        },
+        "sdd_budget_ms": {
+          "1TFLOPS_per_core": 4.096,
+          "8TFLOPS_per_core": 0.512
+        },
+        "assumption": "effective per-core FPU 1 or 8 TFLOP/s; no real-silicon clock claim"
+      },
+      "halo": {
+        "messages_per_strip": 792,
+        "bytes_per_strip": 150528,
+        "messages_per_frame": 1584,
+        "bytes_per_frame": 301056,
+        "at_60fps_MBps": 18.06336
+      },
+      "pcie_io": {
+        "assumed_effective_GBps": 24.0,
+        "frame_transfer_ms": 0.17476266666666665
+      },
+      "npe": {
+        "available": true,
+        "clock_ghz_assumption": 1.5,
+        "estimated_cycles": 19932,
+        "estimated_ms": 0.013288,
+        "congestion_free_cycles": 7491,
+        "overall_avg_link_util_pct": 24.392111156059244,
+        "noc0_link_util_pct": 24.23672480568735,
+        "noc1_link_util_pct": 24.54749750643073,
+        "dram_bw_util_pct": 73.84100310653983,
+        "dram_bw_util_at_60fps_pct": 0.05183638418079096,
+        "noc_link_util_at_60fps_pct": 0.019447342382502914,
+        "budget_normalization_note": "utilization over a full 16.6 ms frame; the burst-window util above can exceed 100% and requires DMA/compute overlap or pacing"
+      },
+      "budget": {
+        "target_frame_ms": 16.666666666666668,
+        "host_igpu_sdd_ms": 3.0,
+        "host_stk_native_measured_ms": 8.716263104411288,
+        "stk_native_fps": 114.728065,
+        "serial_with_sdd_host_ms": 3.700050666666667,
+        "serial_with_stk_host_measured_ms": 9.416313771077954,
+        "serial_with_stk_host_margin_ms": 7.250352895588714,
+        "pipeline_stages_ms": {
+          "host_igpu_stk_measured": 8.716263104411288,
+          "pcie_dma": 0.17476266666666665,
+          "tensix_compute_plus_noc": 0.525288
+        },
+        "pipeline_throughput_ms": 8.716263104411288,
+        "pipeline_headroom_ms": 7.95040356225538,
+        "within_16_6ms_serial_stk_host": true,
+        "within_16_6ms_pipeline": true
+      }
+    },
+    "WormholeN150": {
+      "profile": "WormholeN150",
+      "cores": 64,
+      "pixels_per_core": 15360,
+      "pixels_per_frame": 983040,
+      "strips_per_frame": 3,
+      "frame_bytes": {
+        "input_32B": 31457280,
+        "rgb_16B": 15728640,
+        "hidden_16B": 15728640,
+        "total": 62914560,
+        "total_MiB": 60.0,
+        "at_60fps_GBps": 3.7748736
+      },
+      "compute": {
+        "compact_model_macs_per_px": 1504,
+        "padded_ttnn_macs_per_px": 11264,
+        "compact_total_GFLOPs": 2.95698432,
+        "padded_total_GFLOPs": 22.14592512,
+        "sdd_500k_params_total_GFLOPs": 983.04,
+        "compact_ms": {
+          "1TFLOPS_per_core": 0.04620288,
+          "8TFLOPS_per_core": 0.00577536
+        },
+        "padded_ms": {
+          "1TFLOPS_per_core": 0.34603008,
+          "8TFLOPS_per_core": 0.04325376
+        },
+        "sdd_budget_ms": {
+          "1TFLOPS_per_core": 15.360000000000001,
+          "8TFLOPS_per_core": 1.9200000000000002
+        },
+        "assumption": "effective per-core FPU 1 or 8 TFLOP/s; no real-silicon clock claim"
+      },
+      "halo": {
+        "messages_per_strip": 3696,
+        "bytes_per_strip": 1390592,
+        "messages_per_frame": 11088,
+        "bytes_per_frame": 4171776,
+        "at_60fps_MBps": 250.30656
+      },
+      "pcie_io": {
+        "assumed_effective_GBps": 24.0,
+        "frame_transfer_ms": 2.62144
+      },
+      "npe": {
+        "available": true,
+        "clock_ghz_assumption": 1.5,
+        "estimated_cycles": 182234,
+        "estimated_ms": 0.12148933333333334,
+        "congestion_free_cycles": 87438,
+        "overall_avg_link_util_pct": 38.907808164721274,
+        "noc0_link_util_pct": 35.19519375962947,
+        "noc1_link_util_pct": 42.6204225698153,
+        "dram_bw_util_pct": 120.35456996968364,
+        "dram_bw_util_at_60fps_pct": 0.8330847049645526,
+        "noc_link_util_at_60fps_pct": 0.28361302052359266,
+        "budget_normalization_note": "utilization over a full 16.6 ms frame; the burst-window util above can exceed 100% and requires DMA/compute overlap or pacing"
+      },
+      "budget": {
+        "target_frame_ms": 16.666666666666668,
+        "host_igpu_sdd_ms": 3.0,
+        "host_stk_native_measured_ms": 8.716263104411288,
+        "stk_native_fps": 114.728065,
+        "serial_with_sdd_host_ms": 7.662929333333333,
+        "serial_with_stk_host_measured_ms": 13.37919243774462,
+        "serial_with_stk_host_margin_ms": 3.287474228922047,
+        "pipeline_stages_ms": {
+          "host_igpu_stk_measured": 8.716263104411288,
+          "pcie_dma": 2.62144,
+          "tensix_compute_plus_noc": 2.0414893333333337
+        },
+        "pipeline_throughput_ms": 8.716263104411288,
+        "pipeline_headroom_ms": 7.95040356225538,
+        "within_16_6ms_serial_stk_host": true,
+        "within_16_6ms_pipeline": true
+      }
+    },
+    "BlackholeP150": {
+      "profile": "BlackholeP150",
+      "cores": 108,
+      "pixels_per_core": 20480,
+      "pixels_per_frame": 2211840,
+      "strips_per_frame": 4,
+      "frame_bytes": {
+        "input_32B": 70778880,
+        "rgb_16B": 35389440,
+        "hidden_16B": 35389440,
+        "total": 141557760,
+        "total_MiB": 135.0,
+        "at_60fps_GBps": 8.4934656
+      },
+      "compute": {
+        "compact_model_macs_per_px": 1504,
+        "padded_ttnn_macs_per_px": 11264,
+        "compact_total_GFLOPs": 6.65321472,
+        "padded_total_GFLOPs": 49.82833152,
+        "sdd_500k_params_total_GFLOPs": 2211.84,
+        "compact_ms": {
+          "1TFLOPS_per_core": 0.06160384000000001,
+          "8TFLOPS_per_core": 0.007700480000000001
+        },
+        "padded_ms": {
+          "1TFLOPS_per_core": 0.46137343999999997,
+          "8TFLOPS_per_core": 0.057671679999999996
+        },
+        "sdd_budget_ms": {
+          "1TFLOPS_per_core": 20.48,
+          "8TFLOPS_per_core": 2.56
+        },
+        "assumption": "effective per-core FPU 1 or 8 TFLOP/s; no real-silicon clock claim"
+      },
+      "halo": {
+        "messages_per_strip": 6528,
+        "bytes_per_strip": 2396160,
+        "messages_per_frame": 26112,
+        "bytes_per_frame": 9584640,
+        "at_60fps_MBps": 575.0784
+      },
+      "pcie_io": {
+        "assumed_effective_GBps": 50.0,
+        "frame_transfer_ms": 2.8311552
+      },
+      "npe": {
+        "available": true,
+        "clock_ghz_assumption": 1.5,
+        "estimated_cycles": 110286,
+        "estimated_ms": 0.073524,
+        "congestion_free_cycles": 52304,
+        "overall_avg_link_util_pct": 60.65950825339863,
+        "noc0_link_util_pct": 55.928106849274684,
+        "noc1_link_util_pct": 65.39090965751991,
+        "dram_bw_util_pct": 431.5364354697102,
+        "dram_bw_util_at_60fps_pct": 1.7694719999999997,
+        "noc_link_util_at_60fps_pct": 0.2675957810893729,
+        "budget_normalization_note": "utilization over a full 16.6 ms frame; the burst-window util above can exceed 100% and requires DMA/compute overlap or pacing"
+      },
+      "budget": {
+        "target_frame_ms": 16.666666666666668,
+        "host_igpu_sdd_ms": 3.0,
+        "host_stk_native_measured_ms": 8.716263104411288,
+        "stk_native_fps": 114.728065,
+        "serial_with_sdd_host_ms": 8.4646792,
+        "serial_with_stk_host_measured_ms": 14.180942304411289,
+        "serial_with_stk_host_margin_ms": 2.485724362255379,
+        "pipeline_stages_ms": {
+          "host_igpu_stk_measured": 8.716263104411288,
+          "pcie_dma": 2.8311552,
+          "tensix_compute_plus_noc": 2.633524
+        },
+        "pipeline_throughput_ms": 8.716263104411288,
+        "pipeline_headroom_ms": 7.95040356225538,
+        "within_16_6ms_serial_stk_host": true,
+        "within_16_6ms_pipeline": true
+      }
+    }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "source_game": "SuperTuxKart 1.5",
+  "track": "lighthouse",
+  "frames": 180,
+  "fps": 60,
+  "input_resolution": [
+    128,
+    72
+  ],
+  "output_resolution": [
+    256,
+    144
+  ],
+  "backend": "ttsim / TT-NN 0.85.0 / Blackhole",
+  "dtype": "bfloat8_b",
+  "rgb_pcc": {
+    "min": 0.9988230356620375,
+    "mean": 0.9989293960742509,
+    "max": 0.9989697419114647
+  },
+  "rgb_psnr_db": {
+    "min": 78.1922497537515,
+    "mean": 78.40754354480065,
+    "max": 79.22529602339802
+  },
+  "hidden_max_abs": {
+    "max": 0.003891478292644024,
+    "mean": 0.0029126161644752657
+  },
+  "output_mean_luminance": {
+    "min": 0.0012826240854337811,
+    "max": 0.0014665186172351241
+  },
+  "ttsim_total_wall_seconds": 141.25699356799305,
+  "ttsim_frame_wall_seconds": {
+    "median": 0.7868595479958458,
+    "mean": 0.7819730919272438
+  },
+  "pass_thresholds": {
+    "pcc_min": 0.992,
+    "psnr_db_min": 36.0,
+    "hidden_max_abs": 0.005
+  },
+  "why_hidden_tolerance_5e_3": "TT-NN bfloat8_b intermediate quantization before FP16 hidden pack; the FP16 device output contract remains intact."
+}

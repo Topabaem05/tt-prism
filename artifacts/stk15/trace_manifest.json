@@ -1,0 +1,15 @@
+{
+  "source_game": "SuperTuxKart 1.5",
+  "source_frames_dir": ".cache/stk_trace/frames60",
+  "source_video": ".cache/stk_trace/stk15_capture.mov",
+  "frame_count": 180,
+  "fps": 60.0,
+  "input_width": 128,
+  "input_height": 72,
+  "output_width": 256,
+  "output_height": 144,
+  "stick_bytes": 32,
+  "proxy_kind": "screen-space normal/depth/light proxy from stock STK 1.5 RGB frames",
+  "proxy_note": "Stock SuperTuxKart 1.5 does not dump engine G-Buffer targets. These fields are estimated from RGB/edges for end-to-end visual stress testing; they are not ground-truth engine depth/normal buffers.",
+  "capture_video_sha256_note": "source video kept under ignored .cache; curated clips are under artifacts/stk15"
+}

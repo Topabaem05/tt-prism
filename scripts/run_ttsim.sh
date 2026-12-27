@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+# Build and run the real TT-Metal/ttsim probes in the Colima Docker profile.
+#
+# Default:
+#   ./scripts/run_ttsim.sh
+# Render a replay frame directory with TT-NN on ttsim:
+#   ./scripts/run_ttsim.sh --render-input-dir .cache/stk_trace/gbuf128 \
+#     --render-width 128 --render-height 72 --render-max-frames 6
+set -euo pipefail
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo_root="$(cd "${script_dir}/.." && pwd)"
+docker_context="${HYRENDER_DOCKER_CONTEXT:-colima-ttsim}"
+base_image="${HYRENDER_TTSIM_BASE_IMAGE:-tento-worldsim-ttsim:local}"
+image="${HYRENDER_TTSIM_IMAGE:-tt-hyrender-ttsim:0.85.0}"
+halo_frames=100
+render_input_dir=""
+render_max_frames=0
+render_width=128
+render_height=72
+render_out_dir="artifacts/ttsim_render"
+weights_rel="sim/reference_weights.bfp8"
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --halo-frames) halo_frames="$2"; shift 2 ;;
+        --render-input-dir) render_input_dir="$2"; shift 2 ;;
+        --render-max-frames) render_max_frames="$2"; shift 2 ;;
+        --render-width) render_width="$2"; shift 2 ;;
+        --render-height) render_height="$2"; shift 2 ;;
+        --render-out-dir) render_out_dir="$2"; shift 2 ;;
+        --weights) weights_rel="$2"; shift 2 ;;
+        --help|-h) sed -n '2,9p' "$0"; exit 0 ;;
+        *) echo "unknown argument: $1" >&2; exit 2 ;;
+    esac
+done
+
+docker_cmd=(docker)
+if [[ -n "${docker_context}" ]]; then
+    docker_cmd+=(--context "${docker_context}")
+fi
+
+if ! "${docker_cmd[@]}" image inspect "${base_image}" >/dev/null 2>&1; then
+    echo "base image not found: ${base_image}" >&2
+    echo "Build the ttnn 0.85.0 + SFPI image first; see docs/ttsim_verification.md." >&2
+    exit 2
+fi
+if ! "${docker_cmd[@]}" image inspect "${image}" >/dev/null 2>&1; then
+    echo "building ${image} from sim/Dockerfile.ttsim ..."
+    "${docker_cmd[@]}" build --platform linux/amd64 -f "${repo_root}/sim/Dockerfile.ttsim" \
+        -t "${image}" "${repo_root}"
+fi
+
+header_root="${repo_root}/.cache/ttmetal/root"
+if [[ ! -f "${header_root}/usr/include/tt-metalium/host_api.hpp" ]]; then
+    echo "fetching official tt-metalium-dev/examples 0.85.0 packages ..."
+    mkdir -p "${repo_root}/.cache/ttmetal"
+    cache_dir="${repo_root}/.cache/ttmetal"
+    base_url="https://github.com/tenstorrent/tt-metal/releases/download/v0.85.0"
+    for deb in tt-metalium-dev_0.85.0.ubuntu24.04_amd64.deb tt-metalium-examples_0.85.0.ubuntu24.04_amd64.deb; do
+        if [[ ! -f "${cache_dir}/${deb}" ]]; then
+            curl -fL --retry 2 -sS -o "${cache_dir}/${deb}" "${base_url}/${deb}"
+        fi
+    done
+    "${docker_cmd[@]}" run --rm --platform linux/amd64 \
+        -v "${cache_dir}:/workspace-cache" "${image}" bash -lc '
+            set -e; cd /workspace-cache; rm -rf root; mkdir root
+            for f in *.deb; do dpkg-deb -x "$f" root; done'
+fi
+
+sim_lib="${HYRENDER_TTSIM_LIB:-}"
+if [[ -z "${sim_lib}" ]]; then
+    for candidate in \
+        "${repo_root}/../../tento-worldsim/.sim/libttsim_bh.so" \
+        "${repo_root}/../tento-worldsim/.sim/libttsim_bh.so" \
+        "${HOME}/sim/libttsim_bh.so" \
+        "${repo_root}/.cache/ttsim/libttsim_bh.so"
+    do
+        if [[ -f "${candidate}" ]]; then
+            sim_lib="$(cd "$(dirname "${candidate}")" && pwd)/$(basename "${candidate}")"
+            break
+        fi
+    done
+fi
+if [[ -z "${sim_lib}" || ! -f "${sim_lib}" ]]; then
+    echo "libttsim_bh.so not found; set HYRENDER_TTSIM_LIB=/path/to/libttsim_bh.so" >&2
+    exit 2
+fi
+
+build_dir="${repo_root}/.cache/ttsim_build"
+mkdir -p "${build_dir}" "${repo_root}/artifacts/ttsim"
+mkdir -p "${repo_root}/${render_out_dir}"
+
+render_block=''
+if [[ -n "${render_input_dir}" ]]; then
+    input_rel="${render_input_dir#${repo_root}/}"
+    out_rel="${render_out_dir#${repo_root}/}"
+    weights_abs="/workspace/${weights_rel#${repo_root}/}"
+    render_block="python3 -u /workspace/sim/ttsim_render_verify.py --input-dir /workspace/${input_rel} --max-frames ${render_max_frames} --width ${render_width} --height ${render_height} --weights ${weights_abs} --out-dir /workspace/${out_rel}"
+fi
+
+container_script='set -e
+P=/usr/local/lib/python3.12/dist-packages/ttnn
+build_tool() {
+    local src="$1" out="$2"
+    if [ ! -x "$out" ] || [ "$src" -nt "$out" ]; then
+        g++ -std=c++20 -O2 -DSPDLOG_FMT_EXTERNAL -DFMT_HEADER_ONLY -I/workspace/ttdev/usr/include "$src" -o "$out" -L$P/build/lib -Wl,-rpath,$P/build/lib -ltt_metal -ltt_stl -ltt-umd -ltracy -lfmt -lpthread -latomic -ldl
+    fi
+}
+build_tool /workspace/sim/ttsim_halo_verify.cpp /workspace/build/ttsim_halo_verify
+build_tool /workspace/sim/ttsim_compute_compile.cpp /workspace/build/ttsim_compute_compile
+build_tool /workspace/sim/ttsim_brisc_compile.cpp /workspace/build/ttsim_brisc_compile
+timeout 240 /workspace/build/ttsim_halo_verify --frames '"${halo_frames}"' --kernel /workspace/kernels/dataflow/ttsim_halo_probe.cpp --json-out /workspace/artifacts/ttsim/halo_probe.json
+timeout 120 /workspace/build/ttsim_halo_verify --frames 1 --max-l1-profile --kernel /workspace/kernels/dataflow/ttsim_halo_probe.cpp --json-out /workspace/artifacts/ttsim/l1_max_profile.json
+timeout 120 /workspace/build/ttsim_compute_compile --kernel /workspace/kernels/compute/trisc_neural_shade_sr.cpp
+timeout 120 /workspace/build/ttsim_brisc_compile --kernel /workspace/kernels/dataflow/brisc_ingress_egress.cpp
+'"${render_block}"
+
+"${docker_cmd[@]}" run --rm --platform linux/amd64 \
+    -v "${repo_root}:/workspace" \
+    -v "${header_root}:/workspace/ttdev:ro" \
+    -v "$(cd "$(dirname "${sim_lib}")" && pwd):/workspace/simlib:ro" \
+    -v "${build_dir}:/workspace/build" \
+    -v tento-tt-metal-cache:/root/.cache/tt-metal-cache \
+    -e TT_METAL_RUNTIME_ROOT=/usr/local/lib/python3.12/dist-packages/ttnn \
+    -e TT_METAL_HOME=/usr/local/lib/python3.12/dist-packages/ttnn \
+    -e TT_METAL_SIMULATOR=/workspace/simlib/$(basename "${sim_lib}") \
+    -e TT_METAL_SLOW_DISPATCH_MODE=1 \
+    -e TT_METAL_DISABLE_SFPLOADMACRO=1 \
+    "${image}" bash -lc "${container_script}"

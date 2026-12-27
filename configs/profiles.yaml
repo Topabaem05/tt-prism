@@ -1,0 +1,76 @@
+# tt-hyrender RenderProfile definitions and L1 budgets.
+# Contract reference: docs/architecture_contract.md sections 3, 5, 6, and 10.
+version: 1
+
+defaults:
+  strip_h: 32
+  num_conv_layers: 6
+
+# L1 circular-buffer gate: 1260 KiB. Wormhole L1: 1464 KiB; Blackhole L1: 1536 KiB.
+l1:
+  cb_budget_kib: 1260
+  cb_budget_bytes: 1290240
+  wormhole_l1_kib: 1464
+  wormhole_l1_bytes: 1499136
+  blackhole_l1_kib: 1536
+  blackhole_l1_bytes: 1572864
+  semaphore_bytes: 16
+  bfp8_tile_bytes: 1088
+
+profiles:
+  SimMicro:
+    # grid 4x4, core 64x64, input 256x256 -> output 512x512
+    grid_x: 4
+    grid_y: 4
+    core_w: 64
+    core_h: 64
+    strip_h: 32
+    num_conv_layers: 6
+    input_width: 256
+    input_height: 256
+    output_width: 512
+    output_height: 512
+    l1_cb_total_bytes: 784128
+    l1_cb_total_kib: 765.75
+    l1_capacity_kib: 1464
+    l1_capacity_bytes: 1499136
+
+  WormholeN150:
+    # grid 8x8, core 160x96, input 1280x768 -> output 2560x1536
+    grid_x: 8
+    grid_y: 8
+    core_w: 160
+    core_h: 96
+    strip_h: 32
+    num_conv_layers: 6
+    input_width: 1280
+    input_height: 768
+    output_width: 2560
+    output_height: 1536
+    l1_cb_total_bytes: 1287936
+    l1_cb_total_kib: 1257.75
+    l1_capacity_kib: 1464
+    l1_capacity_bytes: 1499136
+
+  BlackholeP150:
+    # grid 12x9, core 160x128, input 1920x1152 -> full output 3840x2304,
+    # display presentation crop 3840x2160.
+    grid_x: 12
+    grid_y: 9
+    core_w: 160
+    core_h: 128
+    strip_h: 32
+    num_conv_layers: 6
+    input_width: 1920
+    input_height: 1152
+    output_width: 3840
+    output_height: 2304
+    display_crop:
+      x: 0
+      y: 0
+      width: 3840
+      height: 2160
+    l1_cb_total_bytes: 1287936
+    l1_cb_total_kib: 1257.75
+    l1_capacity_kib: 1536
+    l1_capacity_bytes: 1572864

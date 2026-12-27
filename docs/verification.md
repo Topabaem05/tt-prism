@@ -1,0 +1,68 @@
+# Verification report
+
+Date: 2026-12-27 (KST). Host: Apple Silicon macOS, AppleClang 21, CMake,
+Ninja, Python 3.12 virtual environment with NumPy 2.5.5 and PyTorch 2.16.0.
+No physical Tenstorrent card is installed. A prebuilt ttnn 0.85.0 + SFPI +
+ttsim v1.19.0 image is available in the Colima profile `ttsim`; the real
+follow-up runs and their artifacts are recorded in
+`docs/ttsim_verification.md` and `artifacts/`.
+
+## Reproduced commands
+
+```bash
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+./scripts/run_gates.sh
+```
+
+The default CMake build produces `hyrender`, `hyrender_cli`,
+`hyrender_pack_weights`, `test_g0_static_l1_layout`, and
+`test_g1_halo_deadlock`. `gate_g2` invokes the Python 3.12 venv when present.
+
+## Gate results
+
+| Gate | Result | Evidence |
+|---|---|---|
+| G0 | PASS | SimMicro 784,128 B (765.75 KiB); WormholeN150 and BlackholeP150 1,287,936 B (1,257.75 KiB) each, both <= 1,260 KiB; 7,752 NoC row/stick offsets checked, 0 misaligned; BFP8_b tiles 1,088 B, reference cosine 0.999951 |
+| G1 | PASS | 4x4 cores, 64x64 pixels/core, 100 frames; 0 timeouts; 156,000 halo messages; 4,800 semaphore waits; 19,968,000 halo bytes; max boundary error 7.45e-8 <= 1e-3; 0 alignment errors |
+| G2 | PASS | C++ vs NumPy/PyTorch golden: RGB PCC 0.999982 >= 0.992; PSNR 94.974 dB >= 36.0; RGB max error 2.44e-4; hidden PCC 1.000000, max error 1.53e-5; zero-light C++ and golden mean luminance 0 <= 1e-4; optional PyTorch 32x32 parity PSNR 182.502 dB |
+
+G2 also checks that the C++ and Python BFP8_b packers produce byte-identical
+3,264-byte reference weight files and that normal-light output is not empty.
+
+## Additional checks
+
+* `golden_py/model_reparam.py` self-tests with PyTorch 2.16: identity, stride 2,
+  channel-changing, grouped, and asymmetric-stride RepVGG blocks; maximal
+  fused-vs-deploy difference about 1.4e-6.
+* Replay HGBR `.bin` producer, pinned-buffer callback, 64-byte host alignment,
+  NPZ-to-BIN conversion, and frame wrapping smoke-tested.
+* `hyrender_cli --print-sizes` for all three profiles:
+  * SimMicro: input 2,097,152 B, output 262,144 words, hidden 524,288 words,
+    L1 784,128 B/core.
+  * WormholeN150: input 31,457,280 B, output 3,932,160 words, hidden 7,864,320
+    words, L1 1,287,936 B/core.
+  * BlackholeP150: input 70,778,880 B, output 8,847,360 words, hidden
+    17,694,720 words, L1 1,287,936 B/core (full 3840x2304 grid; 3840x2160 is a
+    presentation crop).
+* Kernel sources `kernels/dataflow/*.cpp` and
+  `kernels/compute/trisc_neural_shade_sr.cpp` pass a host C++ syntax check.
+  In addition, TT-Metal 0.85.0 JIT compiled the production BRISC and
+  TRISC0/1/2 kernels on ttsim; the shared `noc_halo_protocol.hpp` ran on
+  4x4 cores for 100 frames with 12,800 Halo samples checked and 0 mismatches.
+* Real ttsim TT-NN bfloat8_b rendering of 180 SuperTuxKart 1.5 proxy-G-Buffer
+  frames passed every frame: RGB PCC mean 0.998929 (min 0.998823), PSNR mean
+  78.408 dB (min 78.192), zero-light mean luminance 0.000000e+00.
+
+## Hardware/simulator boundary
+
+The portable G0/G1/G2 gates still exercise the reference architectural model.
+The separate real ttsim follow-up compiled the five RISC kernels with the
+TT-Metal RISC-V toolchain, executed the Halo NoC/semaphore protocol on 4x4
+cores for 100 frames, allocated the full 1,257.75 KiB CB map, and rendered 180
+SuperTuxKart 1.5 proxy-G-Buffer frames through TT-NN bfloat8_b operations.
+The remaining limits are explicit in `docs/ttsim_verification.md`: the actual
+Halo probe isolates one 32-row strip per core, the full production
+BRISC-to-TRISC frame pipeline is not yet wired end to end, the stock
+SuperTuxKart 1.5 binary does not expose engine depth/normal targets, and no
+physical-card clock cycle or PCIe KMD test was run.

@@ -49,6 +49,16 @@ def _weight_matrix(weights: np.ndarray, kind: str, tap: int = 0) -> np.ndarray:
     return matrix
 
 
+def _conv_stack_matrix(weights: np.ndarray) -> np.ndarray:
+    """Stack nine 16->8 conv tap weights into one K=160 matmul matrix."""
+
+    matrix = np.zeros((160, 32), dtype=np.float32)
+    w_conv = weights[1024 : 1024 + 1152].reshape(8, 16, 9)
+    for tap in range(9):
+        matrix[tap * 16 : (tap + 1) * 16, :8] = w_conv[:, :, tap].T
+    return matrix
+
+
 def _to_device(ttnn, array: np.ndarray, device, dtype):
     tensor = torch.from_numpy(np.ascontiguousarray(array, dtype=np.float32))
     return ttnn.from_torch(tensor, dtype=dtype, layout=ttnn.TILE_LAYOUT, device=device)
@@ -77,10 +87,7 @@ def _prepare_weights(ttnn, device, packed_weights: bytes, dtype) -> dict[str, ob
     weights = golden.unpack_bfp8_b_tiles(packed_weights, golden.kReferenceModelTiles)
     return {
         "proj": _to_device(ttnn, _weight_matrix(weights, "proj"), device, dtype),
-        "conv": [
-            _to_device(ttnn, _weight_matrix(weights, "conv", tap), device, dtype)
-            for tap in range(9)
-        ],
+        "conv_stack": _to_device(ttnn, _conv_stack_matrix(weights), device, dtype),
         "head": _to_device(ttnn, _weight_matrix(weights, "head"), device, dtype),
     }
 
@@ -103,7 +110,7 @@ def shade_ttnn(
     decoded = x_np[:, :16].reshape(height, width, 16)
 
     w_proj = device_weights["proj"]
-    w_conv = device_weights["conv"]
+    w_conv_stack = device_weights["conv_stack"]
     w_head = device_weights["head"]
 
     x_tt = _to_device(ttnn, x_np, device, dtype)
@@ -116,21 +123,15 @@ def shade_ttnn(
     projection = _from_device(ttnn, p_tt)[:, :16].reshape(height, width, 16).astype(np.float32)
 
     padded = np.pad(projection, ((1, 1), (1, 1), (0, 0)), mode="edge")
-    accumulator = None
+    conv_k160 = np.zeros((m, 160), dtype=np.float32)
     for tap in range(9):
         dy, dx = divmod(tap, 3)
         patch = padded[dy : dy + height, dx : dx + width, :].reshape(m, 16)
-        patch32 = np.zeros((m, 32), dtype=np.float32)
-        patch32[:, :16] = patch
-        patch_tt = _to_device(ttnn, patch32, device, dtype)
-        retained.append(patch_tt)
-        tap_tt = ttnn.matmul(patch_tt, w_conv[tap])
-        retained.append(tap_tt)
-        if accumulator is None:
-            accumulator = tap_tt
-        else:
-            accumulator = ttnn.add(accumulator, tap_tt)
-            retained.append(accumulator)
+        conv_k160[:, tap * 16 : (tap + 1) * 16] = patch
+    conv_tt = _to_device(ttnn, conv_k160, device, dtype)
+    retained.append(conv_tt)
+    accumulator = ttnn.matmul(conv_tt, w_conv_stack)
+    retained.append(accumulator)
 
     hidden_tt = ttnn.silu(accumulator)
     retained.append(hidden_tt)
@@ -226,7 +227,9 @@ def run(args: argparse.Namespace) -> int:
     frame_reports = []
     try:
         device_weights = _prepare_weights(ttnn, device, packed_weights, dtype)
-        weight_tensors.extend([device_weights["proj"], device_weights["head"], *device_weights["conv"]])
+        weight_tensors.extend([
+            device_weights["proj"], device_weights["conv_stack"], device_weights["head"]
+        ])
         for index, path in enumerate(input_files):
             input_bytes = bytearray(path.read_bytes())
             if args.zero_light:

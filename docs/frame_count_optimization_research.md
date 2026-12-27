@@ -149,7 +149,14 @@ fixed runtime budget, 60 frames is the best current tradeoff on both games.
   channels padded to a 160 tile multiple). This cuts the padded conv K work from
   9 x 32 = 288 to 160 (-44%) and replaces 17 ops with one. It changes floating
   accumulation order, so it requires a full PCC/PSNR/hidden parity re-gate, but
-  is the highest-impact compute/dispatch optimization identified.
+  is the highest-impact compute/dispatch optimization identified. It is now
+  implemented in `sim/ttsim_render_verify.py` (`_conv_stack_matrix`): host FP32
+  equivalence error against the original 9-tap sum is 1.8e-7, and a warm
+  10-frame STK A/B changed 9.904 s (hoisted baseline) -> 5.076 s total, with
+  0.465 s mean frame time (the first frame after a cold JIT cache includes
+  about 6.0 s compile time). On the 10-frame check, TT-NN vs golden PCC was
+  about 0.9990 and PSNR about 79.9 dB, passing the gate with more margin; the
+  static weight tensor count also drops from 11 to 3.
 * Projection matmul followed by a separate SiLU can potentially use TT-NN's
   fused matmul activation (`activation=` or program-config `fused_activation`)
   to remove one op; clamp may remain a separate op unless a supported fusion

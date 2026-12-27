@@ -50,6 +50,6 @@
   "sample_words_per_page": 12,
   "sample_page_padding_words_zeroed": 4,
   "readback_words": 512,
-  "host_elapsed_ms": 384.849,
+  "host_elapsed_ms": 496.615,
   "completed": true
 }

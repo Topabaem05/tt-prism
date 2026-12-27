@@ -1,0 +1,33 @@
+[0] 0.7 seconds (0.0 KHz)
+2026-12-27 13:58:40.830 | info     |          Device | Opening user mode device driver (tt_cluster.cpp:240)
+2026-12-27 13:58:40.855 | info     |             UMD | Cluster constructor started. (cluster.cpp:444)
+2026-12-27 13:58:40.875 | info     |             UMD | Creating TopologyDiscovery for architecture: blackhole (topology_discovery.cpp:151)
+2026-12-27 13:58:40.885 | info     |             UMD | Starting topology discovery. (topology_discovery.cpp:168)
+2026-12-27 13:58:40.927 | info     | EmulationDriver | TTSimTTDevice chip_id=0 PCI vendor_id=0x1e52 device_id=0xb140 (tt_sim_tt_device.cpp:138)
+2026-12-27 13:58:40.957 | info     |             UMD | Established firmware bundle version: 18.5.0 (topology_discovery.cpp:678)
+2026-12-27 13:58:40.962 | info     |             UMD | Completed topology discovery. (topology_discovery.cpp:173)
+2026-12-27 13:58:40.996 | info     |             UMD | Cluster constructor completed. (cluster.cpp:730)
+2026-12-27 13:58:41.067 | info     |             UMD | Starting devices in cluster (cluster.cpp:1344)
+2026-12-27 13:58:41.074 | info     |             UMD | Starting devices in cluster completed. (cluster.cpp:1353)
+2026-12-27 13:58:41.129 | info     |     Distributed | Using auto discovery to generate mesh graph. (metal_env.cpp:680)
+2026-12-27 13:58:41.136 | info     |     Distributed | Constructing control plane using auto-discovery (no mesh graph descriptor). (metal_env.cpp:733)
+2026-12-27 13:58:41.234 | warning  |          Fabric | No Physical Grouping Descriptor file found; mapping without a PGD. Searched:
+  - /usr/local/lib/python3.12/dist-packages/ttnn/tests/tt_metal/tt_fabric/physical_groupings/default_physical_grouping_descriptor.textproto
+TT_CLUSTER_NAME not set
+ (physical_grouping_descriptor_core.cpp:905)
+2026-12-27 13:58:41.587 | info     |          Device | Slow dispatch mode: Using full logical grid (12, 10) (core_descriptor.cpp:268)
+2026-12-27 13:58:41.600 | info     |          Device | Slow dispatch mode: Using full logical grid (12, 10) (core_descriptor.cpp:268)
+ttsim BRISC 48 B/px probe: grid=2x2 core=32x32 strip_h=32 input=64x64 number_of_strips=1
+c_0=98304 B pages=1536 page_size=64 B; shard=49152 B split into 32 x 1536-byte rows
+DRAM input=0x100080 output=0x106080 bytes=196608 page_size=1536 B
+row_shards_checked=128 bytes_checked=196608 core_mismatches=[0,0,0,0] mismatches=0 host_elapsed_ms=2049.399
+PASS: 48 B/px BRISC nonzero-strip ttsim probe (byte-identical)
+2026-12-27 13:58:42.839 | info     |    BuildKernels | JIT cache stats: 11/11 hits (100.0%) [11 cached, 0 build-once dedup, 0 merged artifacts, 0 merged genfiles] (build_cache_telemetry.cpp:386)
+2026-12-27 13:58:42.845 | info     |    BuildKernels | JIT telemetry: 30 registered TelemetryTokens (build_cache_telemetry.cpp:599)
+2026-12-27 13:58:42.899 | info     |          Device | Closing user mode device drivers (tt_cluster.cpp:627)
+2026-12-27 13:58:42.905 | info     |             UMD | Closing devices in cluster (cluster.cpp:1358)
+2026-12-27 13:58:42.909 | info     |             UMD | Closing devices in cluster completed. (cluster.cpp:1368)
+2026-12-27 13:58:42.917 | info     |             UMD | Cluster destructor started. (cluster.cpp:1031)
+2026-12-27 13:58:42.921 | info     |             UMD | Cluster destructor completed. (cluster.cpp:1044)
+2026-12-27 13:58:42.924 | info     | EmulationDriver | Sending exit signal to remote... (tt_sim_communicator.cpp:177)
+[8979] 2.3 seconds (4.0 KHz)

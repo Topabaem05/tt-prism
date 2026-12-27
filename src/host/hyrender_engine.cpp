@@ -40,6 +40,32 @@ namespace {
     return static_cast<uint32_t>(value);
 }
 
+[[nodiscard]] inline float temporal_bilinear_component(const float* image,
+                                                      uint32_t width,
+                                                      uint32_t height,
+                                                      uint32_t channels,
+                                                      size_t channel,
+                                                      float sx,
+                                                      float sy) noexcept {
+    const int32_t x0 = static_cast<int32_t>(std::floor(sx));
+    const int32_t y0 = static_cast<int32_t>(std::floor(sy));
+    const float fx = sx - static_cast<float>(x0);
+    const float fy = sy - static_cast<float>(y0);
+    const int32_t x0c = std::clamp(x0, 0, static_cast<int32_t>(width) - 1);
+    const int32_t x1c = std::clamp(x0 + 1, 0, static_cast<int32_t>(width) - 1);
+    const int32_t y0c = std::clamp(y0, 0, static_cast<int32_t>(height) - 1);
+    const int32_t y1c = std::clamp(y0 + 1, 0, static_cast<int32_t>(height) - 1);
+    const size_t row0 = static_cast<size_t>(y0c) * width;
+    const size_t row1 = static_cast<size_t>(y1c) * width;
+    const size_t i00 = (row0 + static_cast<size_t>(x0c)) * channels + channel;
+    const size_t i01 = (row0 + static_cast<size_t>(x1c)) * channels + channel;
+    const size_t i10 = (row1 + static_cast<size_t>(x0c)) * channels + channel;
+    const size_t i11 = (row1 + static_cast<size_t>(x1c)) * channels + channel;
+    const float top = image[i00] * (1.0f - fx) + image[i01] * fx;
+    const float bottom = image[i10] * (1.0f - fx) + image[i11] * fx;
+    return top * (1.0f - fy) + bottom * fy;
+}
+
 } // namespace
 
 struct HyRenderEngine::Impl {
@@ -49,12 +75,19 @@ struct HyRenderEngine::Impl {
     int device_id = 0;
     bool weights_loaded = false;
     uint64_t frames_rendered = 0;
+    bool has_previous_frame = false;
 
     uint32_t width = 0;
     uint32_t height = 0;
     size_t input_bytes = 0;
+    size_t aux_bytes = 0;
     size_t output_words = 0;
     size_t hidden_words = 0;
+
+    // Previous-frame decoded state for render_frame_3d (temporal SR).
+    // RGB lives at 2x output resolution, hidden at 1x input resolution.
+    std::vector<float> prev_rgb;
+    std::vector<float> prev_hidden;
 
     // Unpacked model weights in the layouts used by the reference math.
     // Projection: tile 0 [out=16][in=16].
@@ -64,7 +97,166 @@ struct HyRenderEngine::Impl {
     std::array<std::array<std::array<float, 16>, 9>, 8> w_conv{};
     // Output head: tile 2 offset 128 [out=12][in=8].
     std::array<std::array<float, 8>, 12> w_out{};
+
+    void shade_reference(std::span<const uint8_t> host_gbuffer_sticks_32b,
+                         std::span<uint32_t> host_out_rgb_r11g11b10,
+                         std::span<uint16_t> host_out_hidden_fp16) const;
 };
+
+void HyRenderEngine::Impl::shade_reference(
+    std::span<const uint8_t> host_gbuffer_sticks_32b,
+    std::span<uint32_t> host_out_rgb_r11g11b10,
+    std::span<uint16_t> host_out_hidden_fp16) const {
+    const uint32_t width = this->width;
+    const uint32_t height = this->height;
+    const size_t pixel_count = static_cast<size_t>(width) * height;
+    const RenderProfile& profile = this->profile;
+
+    // Per-pixel projection and light gate, row-major input pixel order.
+    std::vector<float> projection(pixel_count * 16u);
+    std::vector<float> gates(pixel_count);
+    for (size_t pixel = 0; pixel < pixel_count; ++pixel) {
+        PackedPixelStick stick{};
+        std::memcpy(&stick,
+                    host_gbuffer_sticks_32b.data() + pixel * kGBufferStickBytes,
+                    sizeof(PackedPixelStick));
+
+        float x[16];
+        x[0] = half_bits_to_float(stick.oct_normal_xy[0]);
+        x[1] = half_bits_to_float(stick.oct_normal_xy[1]);
+        x[2] = half_bits_to_float(stick.log_depth);
+        x[3] = half_bits_to_float(stick.roughness_edge_prior);
+        x[4] = static_cast<float>(stick.mat_id) / 65535.0f;
+        x[5] = static_cast<float>(stick.uv_packed) / 65535.0f;
+        x[6] = half_bits_to_float(stick.light_dir_env_code[0]);
+        x[7] = half_bits_to_float(stick.light_dir_env_code[1]);
+        for (uint32_t c = 0; c < kHiddenChannels; ++c) {
+            x[8u + c] = half_bits_to_float(stick.warped_prev_hidden[c]);
+        }
+
+        const float light_x = x[6];
+        const float light_y = x[7];
+        float gate = 0.0f;
+        if (!(light_x == 0.0f && light_y == 0.0f)) {
+            const float light_mag = std::sqrt(light_x * light_x + light_y * light_y);
+            gate = std::clamp(1.5f * light_mag, 0.0f, 1.0f);
+        }
+        gates[pixel] = gate;
+
+        float* proj = projection.data() + pixel * 16u;
+        for (uint32_t i = 0; i < 16u; ++i) {
+            float acc = 0.0f;
+            for (uint32_t j = 0; j < 16u; ++j) {
+                acc += w_proj[i][j] * x[j];
+            }
+            proj[i] = silu_stable(acc);
+        }
+    }
+
+    // Fixed core order (cy, cx) with a local padded halo. The halo pulls
+    // already-projected neighbouring pixels and clamp-to-edge at grid borders.
+    const uint32_t core_w = profile.core_w;
+    const uint32_t core_h = profile.core_h;
+    const uint32_t halo_w = core_w + 2u;
+    const uint32_t halo_h = core_h + 2u;
+    const size_t halo_stride = static_cast<size_t>(halo_w) * 16u;
+    std::vector<float> halo(static_cast<size_t>(halo_h) * halo_stride);
+
+    const size_t out_w = static_cast<size_t>(width) * kUpscaleFactor;
+    uint32_t* const out_rgb = host_out_rgb_r11g11b10.data();
+    uint16_t* const out_hidden = host_out_hidden_fp16.data();
+
+    for (uint32_t cy = 0; cy < profile.grid_y; ++cy) {
+        const uint32_t y0 = cy * core_h;
+        for (uint32_t cx = 0; cx < profile.grid_x; ++cx) {
+            const uint32_t x0 = cx * core_w;
+
+            for (uint32_t hy = 0; hy < halo_h; ++hy) {
+                const uint32_t gy = clamp_to_u32(
+                    static_cast<std::int64_t>(y0) +
+                        static_cast<std::int64_t>(hy) - 1,
+                    height);
+                for (uint32_t hx = 0; hx < halo_w; ++hx) {
+                    const uint32_t gx = clamp_to_u32(
+                        static_cast<std::int64_t>(x0) +
+                            static_cast<std::int64_t>(hx) - 1,
+                        width);
+                    const float* src =
+                        projection.data() +
+                        (static_cast<size_t>(gy) * width + gx) * 16u;
+                    float* dst =
+                        halo.data() + static_cast<size_t>(hy) * halo_stride +
+                        static_cast<size_t>(hx) * 16u;
+                    std::memcpy(dst, src, 16u * sizeof(float));
+                }
+            }
+
+            for (uint32_t ly = 0; ly < core_h; ++ly) {
+                const uint32_t py = y0 + ly;
+                for (uint32_t lx = 0; lx < core_w; ++lx) {
+                    const uint32_t px = x0 + lx;
+
+                    float h[kHiddenChannels];
+                    for (uint32_t oc = 0; oc < 8u; ++oc) {
+                        float acc = 0.0f;
+                        for (uint32_t tap = 0; tap < 9u; ++tap) {
+                            const uint32_t dy = tap / 3u;
+                            const uint32_t dx = tap % 3u;
+                            const float* p =
+                                halo.data() +
+                                (static_cast<size_t>(ly + dy) * halo_w +
+                                 (lx + dx)) *
+                                    16u;
+                            const float* wc = w_conv[oc][tap].data();
+                            for (uint32_t ic = 0; ic < 16u; ++ic) {
+                                acc += wc[ic] * p[ic];
+                            }
+                        }
+                        h[oc] = silu_stable(acc);
+                    }
+
+                    uint16_t* hidden =
+                        out_hidden + (static_cast<size_t>(py) * width + px) *
+                                          kHiddenChannels;
+                    for (uint32_t oc = 0; oc < kHiddenChannels; ++oc) {
+                        hidden[oc] = float_to_half_bits(h[oc]);
+                    }
+
+                    float out_channels[12];
+                    for (uint32_t oc = 0; oc < 12u; ++oc) {
+                        float acc = 0.0f;
+                        for (uint32_t ic = 0; ic < kHiddenChannels; ++ic) {
+                            acc += w_out[oc][ic] * h[ic];
+                        }
+                        out_channels[oc] = acc;
+                    }
+
+                    const float gate =
+                        gates[static_cast<size_t>(py) * width + px];
+                    uint32_t packed[4];
+                    for (uint32_t s = 0; s < 4u; ++s) {
+                        const float r =
+                            std::clamp(out_channels[3u * s + 0u], 0.0f, 1.0f) * gate;
+                        const float g =
+                            std::clamp(out_channels[3u * s + 1u], 0.0f, 1.0f) * gate;
+                        const float b =
+                            std::clamp(out_channels[3u * s + 2u], 0.0f, 1.0f) * gate;
+                        packed[s] = pack_r11g11b10(r, g, b);
+                    }
+
+                    // PixelShuffle: s=0 TL, 1 TR, 2 BL, 3 BR.
+                    const size_t out_y = static_cast<size_t>(py) * kUpscaleFactor;
+                    const size_t out_x = static_cast<size_t>(px) * kUpscaleFactor;
+                    out_rgb[out_y * out_w + out_x] = packed[0];
+                    out_rgb[out_y * out_w + out_x + 1u] = packed[1];
+                    out_rgb[(out_y + 1u) * out_w + out_x] = packed[2];
+                    out_rgb[(out_y + 1u) * out_w + out_x + 1u] = packed[3];
+                }
+            }
+        }
+    }
+
+}
 
 RenderProfile profile_sim_micro() noexcept {
     return RenderProfile{4u, 4u, 64u, 64u, 32u, 6u};
@@ -129,10 +321,12 @@ HyRenderEngine::HyRenderEngine(const RenderProfile& profile,
         throw std::invalid_argument("HyRenderEngine: profile pixel count overflow");
     }
     const size_t input_bytes = static_cast<size_t>(pixels) * kGBufferStickBytes;
+    const size_t aux_bytes = static_cast<size_t>(pixels) * kMotionAuxStickBytes;
     const size_t output_words =
         static_cast<size_t>(pixels) * kOutputWordsPerInputPixel;
     const size_t hidden_words = static_cast<size_t>(pixels) * kHiddenChannels;
     if (input_bytes / kGBufferStickBytes != static_cast<size_t>(pixels) ||
+        aux_bytes / kMotionAuxStickBytes != static_cast<size_t>(pixels) ||
         output_words / kOutputWordsPerInputPixel != static_cast<size_t>(pixels) ||
         hidden_words / kHiddenChannels != static_cast<size_t>(pixels)) {
         throw std::invalid_argument("HyRenderEngine: profile buffer size overflow");
@@ -146,6 +340,7 @@ HyRenderEngine::HyRenderEngine(const RenderProfile& profile,
     impl->width = static_cast<uint32_t>(width64);
     impl->height = static_cast<uint32_t>(height64);
     impl->input_bytes = input_bytes;
+    impl->aux_bytes = aux_bytes;
     impl->output_words = output_words;
     impl->hidden_words = hidden_words;
     impl_ = std::move(impl);
@@ -208,6 +403,9 @@ void HyRenderEngine::upload_weights_bfp8(std::span<const uint8_t> packed_bfp8_ti
     impl_->w_conv = conv;
     impl_->w_out = out;
     impl_->weights_loaded = true;
+    impl_->has_previous_frame = false;
+    impl_->prev_rgb.clear();
+    impl_->prev_hidden.clear();
 }
 
 void HyRenderEngine::render_frame(std::span<const uint8_t> host_gbuffer_sticks_32b,
@@ -240,155 +438,183 @@ void HyRenderEngine::render_frame(std::span<const uint8_t> host_gbuffer_sticks_3
             std::to_string(host_out_hidden_fp16.size()));
     }
 
+    im.shade_reference(host_gbuffer_sticks_32b,
+                       host_out_rgb_r11g11b10,
+                       host_out_hidden_fp16);
+    ++im.frames_rendered;
+}
+
+namespace {
+
+constexpr float kTemporalHistoryWeight = 0.35f;
+constexpr float kTemporalCurrentWeight = 1.0f - kTemporalHistoryWeight;
+
+void sample_bilinear(const float* image,
+                     uint32_t width,
+                     uint32_t height,
+                     uint32_t channels,
+                     float sx,
+                     float sy,
+                     float* out) noexcept {
+    for (uint32_t c = 0; c < channels; ++c) {
+        out[c] = temporal_bilinear_component(image, width, height, channels, c, sx, sy);
+    }
+}
+
+} // namespace
+
+void HyRenderEngine::render_frame_3d(std::span<const uint8_t> host_shade32,
+                                     std::span<const uint8_t> host_aux16,
+                                     std::span<uint32_t> host_out_rgb_r11g11b10,
+                                     std::span<uint16_t> host_out_hidden_fp16) {
+    if (!impl_) {
+        throw std::runtime_error("render_frame_3d on moved-from HyRenderEngine");
+    }
+    Impl& im = *impl_;
+    if (!im.weights_loaded) {
+        throw std::runtime_error(
+            "render_frame_3d called before upload_weights_bfp8");
+    }
+    if (host_shade32.size() != im.input_bytes) {
+        throw std::invalid_argument(
+            "render_frame_3d: shade input size mismatch: expected " +
+            std::to_string(im.input_bytes) + " bytes, got " +
+            std::to_string(host_shade32.size()));
+    }
+    if (host_aux16.size() != im.aux_bytes) {
+        throw std::invalid_argument(
+            "render_frame_3d: aux input size mismatch: expected " +
+            std::to_string(im.aux_bytes) + " bytes, got " +
+            std::to_string(host_aux16.size()));
+    }
+    if (host_out_rgb_r11g11b10.size() != im.output_words) {
+        throw std::invalid_argument(
+            "render_frame_3d: output RGB size mismatch: expected " +
+            std::to_string(im.output_words) + " words, got " +
+            std::to_string(host_out_rgb_r11g11b10.size()));
+    }
+    if (host_out_hidden_fp16.size() != im.hidden_words) {
+        throw std::invalid_argument(
+            "render_frame_3d: output hidden size mismatch: expected " +
+            std::to_string(im.hidden_words) + " words, got " +
+            std::to_string(host_out_hidden_fp16.size()));
+    }
+
+    im.shade_reference(host_shade32, host_out_rgb_r11g11b10, host_out_hidden_fp16);
+
     const uint32_t width = im.width;
     const uint32_t height = im.height;
     const size_t pixel_count = static_cast<size_t>(width) * height;
-    const RenderProfile& profile = im.profile;
+    const uint32_t out_w = width * kUpscaleFactor;
+    const uint32_t out_h = height * kUpscaleFactor;
+    const size_t out_pixel_count = static_cast<size_t>(out_w) * out_h;
 
-    // Per-pixel projection and light gate, row-major input pixel order.
-    std::vector<float> projection(pixel_count * 16u);
-    std::vector<float> gates(pixel_count);
-    for (size_t pixel = 0; pixel < pixel_count; ++pixel) {
-        PackedPixelStick stick{};
-        std::memcpy(&stick,
-                    host_gbuffer_sticks_32b.data() + pixel * kGBufferStickBytes,
-                    sizeof(PackedPixelStick));
-
-        float x[16];
-        x[0] = half_bits_to_float(stick.oct_normal_xy[0]);
-        x[1] = half_bits_to_float(stick.oct_normal_xy[1]);
-        x[2] = half_bits_to_float(stick.log_depth);
-        x[3] = half_bits_to_float(stick.roughness_edge_prior);
-        x[4] = static_cast<float>(stick.mat_id) / 65535.0f;
-        x[5] = static_cast<float>(stick.uv_packed) / 65535.0f;
-        x[6] = half_bits_to_float(stick.light_dir_env_code[0]);
-        x[7] = half_bits_to_float(stick.light_dir_env_code[1]);
-        for (uint32_t c = 0; c < kHiddenChannels; ++c) {
-            x[8u + c] = half_bits_to_float(stick.warped_prev_hidden[c]);
-        }
-
-        const float light_x = x[6];
-        const float light_y = x[7];
-        float gate = 0.0f;
-        if (!(light_x == 0.0f && light_y == 0.0f)) {
-            const float light_mag = std::sqrt(light_x * light_x + light_y * light_y);
-            gate = std::clamp(1.5f * light_mag, 0.0f, 1.0f);
-        }
-        gates[pixel] = gate;
-
-        float* proj = projection.data() + pixel * 16u;
-        for (uint32_t i = 0; i < 16u; ++i) {
-            float acc = 0.0f;
-            for (uint32_t j = 0; j < 16u; ++j) {
-                acc += im.w_proj[i][j] * x[j];
-            }
-            proj[i] = silu_stable(acc);
-        }
+    // Decode the freshly shaded current frame into the golden reference's float layout.
+    std::vector<float> cur_rgb(out_pixel_count * 3u);
+    for (size_t i = 0; i < out_pixel_count; ++i) {
+        unpack_r11g11b10(host_out_rgb_r11g11b10[i],
+                         cur_rgb[3u * i + 0u], cur_rgb[3u * i + 1u],
+                         cur_rgb[3u * i + 2u]);
+    }
+    std::vector<float> cur_hidden(pixel_count * kHiddenChannels);
+    for (size_t i = 0; i < pixel_count * kHiddenChannels; ++i) {
+        cur_hidden[i] = half_bits_to_float(host_out_hidden_fp16[i]);
     }
 
-    // Fixed core order (cy, cx) with a local padded halo. The halo pulls
-    // already-projected neighbouring pixels and clamp-to-edge at grid borders.
-    const uint32_t core_w = profile.core_w;
-    const uint32_t core_h = profile.core_h;
-    const uint32_t halo_w = core_w + 2u;
-    const uint32_t halo_h = core_h + 2u;
-    const size_t halo_stride = static_cast<size_t>(halo_w) * 16u;
-    std::vector<float> halo(static_cast<size_t>(halo_h) * halo_stride);
+    if (!im.has_previous_frame) {
+        // Frame 0 returns the current frame verbatim and seeds history.
+        im.prev_rgb = std::move(cur_rgb);
+        im.prev_hidden = std::move(cur_hidden);
+        im.has_previous_frame = true;
+        ++im.frames_rendered;
+        return;
+    }
 
-    const size_t out_w = static_cast<size_t>(width) * kUpscaleFactor;
+    const float out_w_last = static_cast<float>(out_w - 1u);
+    const float out_h_last = static_cast<float>(out_h - 1u);
+    const float in_w_last = static_cast<float>(width - 1u);
+    const float in_h_last = static_cast<float>(height - 1u);
     uint32_t* const out_rgb = host_out_rgb_r11g11b10.data();
     uint16_t* const out_hidden = host_out_hidden_fp16.data();
 
-    for (uint32_t cy = 0; cy < profile.grid_y; ++cy) {
-        const uint32_t y0 = cy * core_h;
-        for (uint32_t cx = 0; cx < profile.grid_x; ++cx) {
-            const uint32_t x0 = cx * core_w;
+    for (uint32_t py = 0; py < height; ++py) {
+        for (uint32_t px = 0; px < width; ++px) {
+            const size_t pixel = static_cast<size_t>(py) * width + px;
+            MotionAuxStick stick{};
+            std::memcpy(&stick,
+                        host_aux16.data() + pixel * kMotionAuxStickBytes,
+                        sizeof(MotionAuxStick));
+            const float mv_x = half_bits_to_float(stick.camera_mv[0]) +
+                               half_bits_to_float(stick.object_mv[0]);
+            const float mv_y = half_bits_to_float(stick.camera_mv[1]) +
+                               half_bits_to_float(stick.object_mv[1]);
+            const float linear_depth = half_bits_to_float(stick.linear_depth);
+            (void)linear_depth;
 
-            for (uint32_t hy = 0; hy < halo_h; ++hy) {
-                const uint32_t gy = clamp_to_u32(
-                    static_cast<std::int64_t>(y0) +
-                        static_cast<std::int64_t>(hy) - 1,
-                    height);
-                for (uint32_t hx = 0; hx < halo_w; ++hx) {
-                    const uint32_t gx = clamp_to_u32(
-                        static_cast<std::int64_t>(x0) +
-                            static_cast<std::int64_t>(hx) - 1,
-                        width);
-                    const float* src =
-                        projection.data() +
-                        (static_cast<size_t>(gy) * width + gx) * 16u;
-                    float* dst =
-                        halo.data() + static_cast<size_t>(hy) * halo_stride +
-                        static_cast<size_t>(hx) * 16u;
-                    std::memcpy(dst, src, 16u * sizeof(float));
+            const bool occluded =
+                (stick.occlusion_mask & kOcclusionMaskOccluded) != 0u;
+            const bool ui =
+                (stick.ui_mask & (kUiMaskHud | kUiMaskSubtitle)) != 0u;
+            const bool bad_history =
+                (stick.reactive_disocclusion_mask &
+                 (kReactiveDisocclusionMaskReactive |
+                  kReactiveDisocclusionMaskDisoccluded)) != 0u;
+            const bool history_ok = !occluded && !bad_history && !ui;
+
+            // Hidden is warped at the 1x input resolution.
+            const float hsx = static_cast<float>(px) + mv_x;
+            const float hsy = static_cast<float>(py) + mv_y;
+            const bool hidden_in_bounds = hsx >= 0.0f && hsx <= in_w_last &&
+                                          hsy >= 0.0f && hsy <= in_h_last;
+            const size_t hidden_base = pixel * kHiddenChannels;
+            if (hidden_in_bounds && history_ok) {
+                float warped[kHiddenChannels];
+                sample_bilinear(im.prev_hidden.data(), width, height,
+                                kHiddenChannels, hsx, hsy, warped);
+                for (uint32_t c = 0; c < kHiddenChannels; ++c) {
+                    const float blended =
+                        kTemporalHistoryWeight * warped[c] +
+                        kTemporalCurrentWeight * cur_hidden[hidden_base + c];
+                    out_hidden[hidden_base + c] = float_to_half_bits(blended);
                 }
             }
+            // Otherwise out_hidden keeps the freshly shaded current values.
 
-            for (uint32_t ly = 0; ly < core_h; ++ly) {
-                const uint32_t py = y0 + ly;
-                for (uint32_t lx = 0; lx < core_w; ++lx) {
-                    const uint32_t px = x0 + lx;
-
-                    float h[kHiddenChannels];
-                    for (uint32_t oc = 0; oc < 8u; ++oc) {
-                        float acc = 0.0f;
-                        for (uint32_t tap = 0; tap < 9u; ++tap) {
-                            const uint32_t dy = tap / 3u;
-                            const uint32_t dx = tap % 3u;
-                            const float* p =
-                                halo.data() +
-                                (static_cast<size_t>(ly + dy) * halo_w +
-                                 (lx + dx)) *
-                                    16u;
-                            const float* wc = im.w_conv[oc][tap].data();
-                            for (uint32_t ic = 0; ic < 16u; ++ic) {
-                                acc += wc[ic] * p[ic];
-                            }
-                        }
-                        h[oc] = silu_stable(acc);
+            // RGB is warped at the 2x output resolution.
+            const float mv_x2 = 2.0f * mv_x;
+            const float mv_y2 = 2.0f * mv_y;
+            for (uint32_t dy = 0; dy < kUpscaleFactor; ++dy) {
+                const uint32_t oy = py * kUpscaleFactor + dy;
+                for (uint32_t dx = 0; dx < kUpscaleFactor; ++dx) {
+                    const uint32_t ox = px * kUpscaleFactor + dx;
+                    const float sx = static_cast<float>(ox) + mv_x2;
+                    const float sy = static_cast<float>(oy) + mv_y2;
+                    const bool in_bounds = sx >= 0.0f && sx <= out_w_last &&
+                                           sy >= 0.0f && sy <= out_h_last;
+                    if (!(in_bounds && history_ok)) {
+                        continue;
                     }
-
-                    uint16_t* hidden =
-                        out_hidden + (static_cast<size_t>(py) * width + px) *
-                                          kHiddenChannels;
-                    for (uint32_t oc = 0; oc < kHiddenChannels; ++oc) {
-                        hidden[oc] = float_to_half_bits(h[oc]);
-                    }
-
-                    float out_channels[12];
-                    for (uint32_t oc = 0; oc < 12u; ++oc) {
-                        float acc = 0.0f;
-                        for (uint32_t ic = 0; ic < kHiddenChannels; ++ic) {
-                            acc += im.w_out[oc][ic] * h[ic];
-                        }
-                        out_channels[oc] = acc;
-                    }
-
-                    const float gate =
-                        gates[static_cast<size_t>(py) * width + px];
-                    uint32_t packed[4];
-                    for (uint32_t s = 0; s < 4u; ++s) {
-                        const float r =
-                            std::clamp(out_channels[3u * s + 0u], 0.0f, 1.0f) * gate;
-                        const float g =
-                            std::clamp(out_channels[3u * s + 1u], 0.0f, 1.0f) * gate;
-                        const float b =
-                            std::clamp(out_channels[3u * s + 2u], 0.0f, 1.0f) * gate;
-                        packed[s] = pack_r11g11b10(r, g, b);
-                    }
-
-                    // PixelShuffle: s=0 TL, 1 TR, 2 BL, 3 BR.
-                    const size_t out_y = static_cast<size_t>(py) * kUpscaleFactor;
-                    const size_t out_x = static_cast<size_t>(px) * kUpscaleFactor;
-                    out_rgb[out_y * out_w + out_x] = packed[0];
-                    out_rgb[out_y * out_w + out_x + 1u] = packed[1];
-                    out_rgb[(out_y + 1u) * out_w + out_x] = packed[2];
-                    out_rgb[(out_y + 1u) * out_w + out_x + 1u] = packed[3];
+                    const size_t out_index =
+                        static_cast<size_t>(oy) * out_w + ox;
+                    float warped[3];
+                    sample_bilinear(im.prev_rgb.data(), out_w, out_h, 3u,
+                                    sx, sy, warped);
+                    const float* cur = cur_rgb.data() + out_index * 3u;
+                    const float r = kTemporalHistoryWeight * warped[0] +
+                                    kTemporalCurrentWeight * cur[0];
+                    const float g = kTemporalHistoryWeight * warped[1] +
+                                    kTemporalCurrentWeight * cur[1];
+                    const float b = kTemporalHistoryWeight * warped[2] +
+                                    kTemporalCurrentWeight * cur[2];
+                    out_rgb[out_index] = pack_r11g11b10(r, g, b);
                 }
             }
         }
     }
 
+    // The current frame (not the blended output) becomes the next history anchor.
+    im.prev_rgb = std::move(cur_rgb);
+    im.prev_hidden = std::move(cur_hidden);
     ++im.frames_rendered;
 }
 
@@ -403,6 +629,10 @@ const RenderProfile& HyRenderEngine::profile() const noexcept {
 
 size_t HyRenderEngine::required_input_bytes() const noexcept {
     return impl_ ? impl_->input_bytes : 0u;
+}
+
+size_t HyRenderEngine::required_aux_bytes() const noexcept {
+    return impl_ ? impl_->aux_bytes : 0u;
 }
 
 size_t HyRenderEngine::required_output_words() const noexcept {

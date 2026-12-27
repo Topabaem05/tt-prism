@@ -123,6 +123,23 @@ if(BUILD_TESTING)
             COMMAND "${HYRENDER_TEMPORAL_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/sim_gates/test_g4_temporal_sr.py"
             WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
     endif()
+
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/sim_gates/test_g4_engine_temporal.cpp")
+        add_executable(test_g4_engine_temporal tests/sim_gates/test_g4_engine_temporal.cpp)
+        target_link_libraries(test_g4_engine_temporal PRIVATE hyrender::hyrender)
+        target_compile_options(test_g4_engine_temporal PRIVATE ${HYRENDER_WARN_FLAGS} -ffp-contract=off)
+        add_test(NAME gate_g4_engine_temporal COMMAND test_g4_engine_temporal)
+    endif()
+
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/sim_gates/test_synthetic_capture.py" AND Python3_Interpreter_FOUND)
+        set(HYRENDER_CAPTURE_PYTHON "${Python3_EXECUTABLE}")
+        if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.venv/bin/python")
+            set(HYRENDER_CAPTURE_PYTHON "${CMAKE_CURRENT_SOURCE_DIR}/.venv/bin/python")
+        endif()
+        add_test(NAME gate_synthetic_capture
+            COMMAND "${HYRENDER_CAPTURE_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/sim_gates/test_synthetic_capture.py"
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+    endif()
 endif()
 
 install(TARGETS hyrender hyrender_cli hyrender_pack_weights

@@ -46,10 +46,15 @@ public:
     void render_frame(std::span<const uint8_t> host_gbuffer_sticks_32b,
                       std::span<uint32_t> host_out_rgb_r11g11b10,
                       std::span<uint16_t> host_out_hidden_fp16);
+    void render_frame_3d(std::span<const uint8_t> host_shade32,
+                         std::span<const uint8_t> host_aux16,
+                         std::span<uint32_t> host_out_rgb_r11g11b10,
+                         std::span<uint16_t> host_out_hidden_fp16);
 
     [[nodiscard]] size_t total_l1_cb_bytes_per_core() const noexcept;
     [[nodiscard]] const RenderProfile& profile() const noexcept;
     [[nodiscard]] size_t required_input_bytes() const noexcept;
+    [[nodiscard]] size_t required_aux_bytes() const noexcept;
     [[nodiscard]] size_t required_output_words() const noexcept;
     [[nodiscard]] size_t required_hidden_words() const noexcept;
     [[nodiscard]] uint64_t frames_rendered() const noexcept;

@@ -55,6 +55,13 @@ if(BUILD_TESTING)
         add_test(NAME gate_g1 COMMAND test_g1_halo_deadlock)
     endif()
 
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/sim_gates/test_g3_motion_aux_contract.cpp")
+        add_executable(test_g3_motion_aux_contract tests/sim_gates/test_g3_motion_aux_contract.cpp)
+        target_link_libraries(test_g3_motion_aux_contract PRIVATE hyrender::hyrender)
+        target_compile_options(test_g3_motion_aux_contract PRIVATE ${HYRENDER_WARN_FLAGS})
+        add_test(NAME gate_g3_motion_aux COMMAND test_g3_motion_aux_contract)
+    endif()
+
     find_package(Python3 COMPONENTS Interpreter)
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/sim_gates/test_g2_ttsim_numerical.py" AND Python3_Interpreter_FOUND)
         set(HYRENDER_TEST_PYTHON "${Python3_EXECUTABLE}")
@@ -87,6 +94,16 @@ if(BUILD_TESTING)
         endif()
         add_test(NAME gate_frame_sampling
             COMMAND "${HYRENDER_SAMPLING_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/sim_gates/test_frame_sampling.py"
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+    endif()
+
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/sim_gates/test_parallel_shards.py" AND Python3_Interpreter_FOUND)
+        set(HYRENDER_SHARD_PYTHON "${Python3_EXECUTABLE}")
+        if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.venv/bin/python")
+            set(HYRENDER_SHARD_PYTHON "${CMAKE_CURRENT_SOURCE_DIR}/.venv/bin/python")
+        endif()
+        add_test(NAME gate_parallel_shards
+            COMMAND "${HYRENDER_SHARD_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/sim_gates/test_parallel_shards.py"
             WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
     endif()
 endif()

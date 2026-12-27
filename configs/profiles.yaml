@@ -75,6 +75,31 @@ profiles:
     l1_capacity_kib: 1536
     l1_capacity_bytes: 1572864
 
+  BlackholeP150Full120:
+    # grid 10x12 (120 cores), core 192x96, input 1920x1152 -> full output
+    # 3840x2304, display presentation crop 3840x2160.
+    grid_x: 10
+    grid_y: 12
+    core_w: 192
+    core_h: 96
+    strip_h: 32
+    num_conv_layers: 6
+    input_width: 1920
+    input_height: 1152
+    output_width: 3840
+    output_height: 2304
+    display_crop:
+      x: 0
+      y: 0
+      width: 3840
+      height: 2160
+    l1_cb_total_bytes: 1455872
+    l1_cb_total_kib: 1421.75
+    l1_budget_kib: 1500
+    l1_budget_bytes: 1536000
+    l1_capacity_kib: 1536
+    l1_capacity_bytes: 1572864
+
 # Target-design metadata collected 2026-12-27. The 12x9 BlackholeP150 profile
 # above remains the verified cross-profile baseline; Full120 is a design
 # candidate pending a P150-specific L1 budget and ttsim probe.

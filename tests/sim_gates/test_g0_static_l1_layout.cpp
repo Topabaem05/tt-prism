@@ -1,4 +1,5 @@
 #include "hyrender/gbuffer_contract.hpp"
+#include "hyrender/hyrender_engine.hpp"
 #include "hyrender/l1_memory_map.hpp"
 #include "hyrender/weight_packer.hpp"
 
@@ -99,6 +100,83 @@ void check_l1_profiles() {
     check(bad_noc_offsets == 0u, "misaligned NoC halo offsets");
     std::cout << "NoC alignment: checked " << checked_offsets << " offsets, "
               << bad_noc_offsets << " misaligned\n";
+}
+
+void check_full120_profile() {
+    const hyrender::RenderProfile profile = hyrender::profile_blackhole_p150_full120();
+    check(profile.grid_x == 10u && profile.grid_y == 12u, "Full120 grid 10x12");
+    check(profile.core_w == 192u && profile.core_h == 96u, "Full120 core 192x96");
+    check(profile.strip_h == 32u, "Full120 strip_h 32");
+    check(profile.num_conv_layers == 6u, "Full120 num_conv_layers 6");
+    check(profile.width() == 1920u && profile.height() == 1152u,
+          "Full120 input 1920x1152");
+    check(profile.width() * 2u == 3840u && profile.height() * 2u == 2304u,
+          "Full120 output 3840x2304");
+    check(profile.l1_budget_bytes == 1500u * 1024u, "Full120 budget 1,500 KiB");
+    check(profile.l1_capacity_bytes == 1536u * 1024u, "Full120 capacity 1,536 KiB");
+
+    const hyrender::RenderProfile legacy_p150 = hyrender::profile_blackhole_p150();
+    check(legacy_p150.l1_budget_bytes == hyrender::kL1CbBudgetBytes,
+          "BlackholeP150 budget remains 1,260 KiB");
+    check(legacy_p150.l1_capacity_bytes == hyrender::kBlackholeL1Bytes,
+          "BlackholeP150 capacity 1,536 KiB");
+
+    const auto map = hyrender::make_l1_memory_map(
+        profile.grid_x, profile.grid_y, profile.core_w, profile.core_h,
+        profile.strip_h, profile.num_conv_layers);
+    check(map.total_cb_bytes == 1455872u, "Full120 total equals 1,455,872 B");
+
+    const uint32_t expected_sizes[8] = {
+        profile.core_w * profile.strip_h * hyrender::kGBufferStickBytes * 2u,
+        64u * 64u * 2u,
+        280u * hyrender::kBfp8TileBytes,
+        (profile.core_w + 2u) * (profile.strip_h + 2u) * hyrender::kNoCStickBytes,
+        32u * 2048u,
+        32u * 2048u,
+        profile.core_w * profile.strip_h * 4u * 4u,
+        profile.core_w * profile.strip_h * 16u,
+    };
+    uint64_t expected_offset = 0;
+    uint32_t misaligned = 0;
+    for (size_t i = 0; i < map.buffers.size(); ++i) {
+        const auto& cb = map.buffers[i];
+        check(cb.bytes == expected_sizes[i], std::string("Full120 ") + cb.name + " size");
+        check(map.offsets[i] == expected_offset,
+              std::string("Full120 ") + cb.name + " offset");
+        if (!hyrender::is_noc_aligned(map.offsets[i], 64u) ||
+            !hyrender::is_noc_aligned(cb.bytes, 64u)) {
+            ++misaligned;
+        }
+        expected_offset = map.offsets[i] + cb.bytes;
+    }
+    check(expected_offset == map.total_cb_bytes, "Full120 cumulative total");
+    check(misaligned == 0u, "Full120 circular-buffer alignment");
+    check(map.semaphore_bytes == 16u, "Full120 four semaphore bytes");
+
+    const auto legacy_validation = hyrender::validate_l1_layout(map);
+    check(!legacy_validation.ok, "Full120 rejected by legacy 1,260 KiB gate");
+    check(legacy_validation.budget_bytes == hyrender::kL1CbBudgetBytes,
+          "legacy validation reports 1,260 KiB gate budget");
+
+    const auto p150_validation = hyrender::validate_l1_layout(
+        map, profile.l1_budget_bytes, profile.l1_capacity_bytes);
+    check(p150_validation.ok, "Full120 validates under P150 budget/capacity");
+    check(p150_validation.total_bytes == 1455872u,
+          "P150 validation reports Full120 total");
+    check(p150_validation.budget_bytes == 1500u * 1024u,
+          "P150 validation reports 1,500 KiB budget");
+    check(p150_validation.capacity_bytes == 1536u * 1024u,
+          "P150 validation reports 1,536 KiB capacity");
+    check(map.total_cb_bytes <= profile.l1_budget_bytes,
+          "Full120 total <= P150 budget");
+    check(map.total_cb_bytes <= profile.l1_capacity_bytes,
+          "Full120 total <= P150 capacity");
+
+    std::cout << "L1 BlackholeP150Full120: " << map.total_cb_bytes << " B ("
+              << (static_cast<double>(map.total_cb_bytes) / 1024.0)
+              << " KiB), budget " << (profile.l1_budget_bytes / 1024u)
+              << " KiB, capacity " << (profile.l1_capacity_bytes / 1024u)
+              << " KiB\n";
 }
 
 void check_gbuffer_contract() {
@@ -208,6 +286,7 @@ void check_bfp8_packer() {
 int main() {
     std::cout << "=== Gate G0: static L1 layout, NoC alignment, tile contracts ===\n";
     check_l1_profiles();
+    check_full120_profile();
     check_gbuffer_contract();
     check_bfp8_packer();
     if (g_failures == 0) {

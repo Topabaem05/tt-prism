@@ -18,7 +18,7 @@ namespace {
 
 void usage() {
     std::cerr
-        << "usage: hyrender_cli --profile <SimMicro|WormholeN150|BlackholeP150>\n"
+        << "usage: hyrender_cli --profile <SimMicro|WormholeN150|BlackholeP150|BlackholeP150Full120>\n"
         << "                    --input frame.bin --weights weights.bfp8\n"
         << "                    [--rgb-out rgb.bin] [--hidden-out hidden.bin]\n"
         << "                    [--frames N] [--print-sizes]\n"
@@ -66,6 +66,9 @@ hyrender::RenderProfile select_profile(const std::string& name) {
     }
     if (name == "BlackholeP150") {
         return hyrender::profile_blackhole_p150();
+    }
+    if (name == "BlackholeP150Full120") {
+        return hyrender::profile_blackhole_p150_full120();
     }
     throw std::runtime_error("unknown profile: " + name);
 }

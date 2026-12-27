@@ -39,13 +39,27 @@ def burst_indices(frame_count: int, segments: int, burst_length: int) -> list[in
     return unique
 
 
+def _validate_shard_args(shard_index: int, shard_count: int) -> None:
+    if isinstance(shard_count, bool) or not isinstance(shard_count, int):
+        raise ValueError("shard_count must be an integer")
+    if isinstance(shard_index, bool) or not isinstance(shard_index, int):
+        raise ValueError("shard_index must be an integer")
+    if shard_count <= 0:
+        raise ValueError("shard_count must be positive")
+    if shard_index < 0 or shard_index >= shard_count:
+        raise ValueError(f"shard_index must be in [0, {shard_count})")
+
+
 def select_indices(frame_count: int,
                    mode: str = "all",
                    sample_count: int = 0,
                    burst_segments: int = 3,
-                   burst_length: int = 20) -> dict:
+                   burst_length: int = 20,
+                   shard_index: int = 0,
+                   shard_count: int = 1) -> dict:
     if frame_count <= 0:
         raise ValueError("frame_count must be positive")
+    _validate_shard_args(shard_index, shard_count)
     if mode == "all":
         indices = list(range(frame_count))
         params = {}
@@ -58,23 +72,30 @@ def select_indices(frame_count: int,
         params = {"burst_segments": burst_segments, "burst_length": burst_length}
     else:
         raise ValueError(f"unknown sampling mode: {mode}")
+    pre_shard_frame_count = len(indices)
+    indices = indices[shard_index::shard_count]
     return {
         "mode": mode,
         "source_frame_count": frame_count,
+        "pre_shard_frame_count": pre_shard_frame_count,
         "selected_frame_count": len(indices),
         "indices": indices,
+        "shard_index": shard_index,
+        "shard_count": shard_count,
         **params,
     }
 
 
 def selected_files(files: list, mode: str = "all", max_frames: int = 0,
                    sample_count: int = 0, burst_segments: int = 3,
-                   burst_length: int = 20) -> tuple[list, dict]:
+                   burst_length: int = 20, shard_index: int = 0,
+                   shard_count: int = 1) -> tuple[list, dict]:
     """Apply max_frames (source window cap) then deterministic sampling."""
     source = files[:max_frames] if max_frames > 0 else files
     metadata = select_indices(
         len(source), mode=mode, sample_count=sample_count,
         burst_segments=burst_segments, burst_length=burst_length,
+        shard_index=shard_index, shard_count=shard_count,
     )
     return [source[index] for index in metadata["indices"]], metadata
 

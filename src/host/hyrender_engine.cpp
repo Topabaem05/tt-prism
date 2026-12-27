@@ -75,7 +75,15 @@ RenderProfile profile_wormhole_n150() noexcept {
 }
 
 RenderProfile profile_blackhole_p150() noexcept {
-    return RenderProfile{12u, 9u, 160u, 128u, 32u, 6u};
+    return RenderProfile{12u, 9u, 160u, 128u, 32u, 6u,
+                         static_cast<uint32_t>(kL1CbBudgetBytes),
+                         static_cast<uint32_t>(kBlackholeL1Bytes)};
+}
+
+RenderProfile profile_blackhole_p150_full120() noexcept {
+    return RenderProfile{10u, 12u, 192u, 96u, 32u, 6u,
+                         1500u * 1024u,
+                         static_cast<uint32_t>(kBlackholeL1Bytes)};
 }
 
 HyRenderEngine::HyRenderEngine(const RenderProfile& profile,
@@ -93,7 +101,8 @@ HyRenderEngine::HyRenderEngine(const RenderProfile& profile,
     const L1MemoryMap l1_map = make_l1_memory_map(
         profile.grid_x, profile.grid_y, profile.core_w, profile.core_h,
         profile.strip_h, profile.num_conv_layers);
-    const LayoutValidation validation = validate_l1_layout(l1_map);
+    const LayoutValidation validation = validate_l1_layout(
+        l1_map, profile.l1_budget_bytes, profile.l1_capacity_bytes);
     if (!validation.ok) {
         std::string message = "HyRenderEngine: invalid render profile:";
         for (const std::string& error : validation.errors) {

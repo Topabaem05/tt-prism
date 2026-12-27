@@ -1,5 +1,7 @@
 #pragma once
 
+#include "hyrender/l1_memory_map.hpp"
+
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -14,6 +16,8 @@ struct RenderProfile {
     uint32_t core_h = 0;
     uint32_t strip_h = 32;
     uint32_t num_conv_layers = 6;
+    uint32_t l1_budget_bytes = kL1CbBudgetBytes;
+    uint32_t l1_capacity_bytes = kWormholeL1Bytes;
 
     [[nodiscard]] constexpr uint32_t width() const noexcept { return grid_x * core_w; }
     [[nodiscard]] constexpr uint32_t height() const noexcept { return grid_y * core_h; }
@@ -24,6 +28,7 @@ enum class ExecutionBackend { Reference, TT_Metal };
 [[nodiscard]] RenderProfile profile_sim_micro() noexcept;
 [[nodiscard]] RenderProfile profile_wormhole_n150() noexcept;
 [[nodiscard]] RenderProfile profile_blackhole_p150() noexcept;
+[[nodiscard]] RenderProfile profile_blackhole_p150_full120() noexcept;
 
 class HyRenderEngine {
 public:

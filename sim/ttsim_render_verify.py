@@ -173,11 +173,14 @@ def _load_inputs(input_path: Optional[pathlib.Path],
                  sampling: str,
                  frame_count: int,
                  burst_segments: int,
-                 burst_length: int) -> tuple[list[pathlib.Path], dict]:
+                 burst_length: int,
+                 shard_index: int = 0,
+                 shard_count: int = 1) -> tuple[list[pathlib.Path], dict]:
     if input_path is not None:
         files, metadata = selected_files(
             [input_path], mode="all", sample_count=1,
             burst_segments=1, burst_length=1,
+            shard_index=shard_index, shard_count=shard_count,
         )
         metadata["requested_mode"] = sampling
         return files, metadata
@@ -190,23 +193,35 @@ def _load_inputs(input_path: Optional[pathlib.Path],
         files, mode=sampling, max_frames=max_frames,
         sample_count=frame_count, burst_segments=burst_segments,
         burst_length=burst_length,
+        shard_index=shard_index, shard_count=shard_count,
     )
 
 
 def run(args: argparse.Namespace) -> int:
-    import ttnn
-
     if args.width <= 0 or args.height <= 0 or (args.width * args.height) % 32 != 0:
         raise ValueError("width*height must be a positive multiple of 32")
+    if args.shard_count <= 0:
+        raise ValueError("--shard-count must be positive")
+    if args.shard_index < 0 or args.shard_index >= args.shard_count:
+        raise ValueError(f"--shard-index must be in [0, {args.shard_count})")
+    import ttnn
+
     input_files, sampling = _load_inputs(
         args.input, args.input_dir, args.max_frames,
         args.sampling, args.frame_count, args.burst_segments, args.burst_length,
+        args.shard_index, args.shard_count,
     )
     print(
         f"frame selection: mode={sampling['mode']} "
         f"selected={sampling['selected_frame_count']}/{sampling['source_frame_count']}",
         flush=True,
     )
+    if sampling["shard_count"] > 1:
+        print(
+            f"frame shard: {sampling['shard_index']}/{sampling['shard_count']} "
+            f"from {sampling['pre_shard_frame_count']} pre-shard frame(s)",
+            flush=True,
+        )
     packed_weights = args.weights.read_bytes()
     expected_weight_bytes = 3 * golden.kTileBytes
     if len(packed_weights) != expected_weight_bytes:
@@ -354,6 +369,10 @@ def main(argv: Optional[list[str]] = None) -> int:
                         help="number of evenly spaced temporal bursts for --sampling burst")
     parser.add_argument("--burst-length", type=int, default=20,
                         help="contiguous frames per burst for --sampling burst")
+    parser.add_argument("--shard-index", type=int, default=0,
+                        help="0-based parallel worker shard index applied after sampling")
+    parser.add_argument("--shard-count", type=int, default=1,
+                        help="number of parallel worker shards applied after sampling")
     parser.add_argument("--width", type=int, required=True)
     parser.add_argument("--height", type=int, required=True)
     parser.add_argument("--weights", type=pathlib.Path, required=True)

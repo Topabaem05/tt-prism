@@ -108,13 +108,17 @@ struct LayoutValidation {
     bool ok = false;
     uint32_t total_bytes = 0;
     uint32_t budget_bytes = static_cast<uint32_t>(kL1CbBudgetBytes);
+    uint32_t capacity_bytes = static_cast<uint32_t>(kWormholeL1Bytes);
     std::vector<std::string> errors;
 };
 
-[[nodiscard]] inline LayoutValidation validate_l1_layout(const L1MemoryMap& map) {
+[[nodiscard]] inline LayoutValidation validate_l1_layout(const L1MemoryMap& map,
+                                                          uint32_t budget_bytes,
+                                                          uint32_t capacity_bytes) {
     LayoutValidation result;
     result.total_bytes = map.total_cb_bytes;
-    result.budget_bytes = static_cast<uint32_t>(kL1CbBudgetBytes);
+    result.budget_bytes = budget_bytes;
+    result.capacity_bytes = capacity_bytes;
 
     if (map.grid_x == 0 || map.grid_y == 0) {
         result.errors.emplace_back("grid dimensions must be non-zero");
@@ -164,11 +168,19 @@ struct LayoutValidation {
     if (expected_total != map.total_cb_bytes) {
         result.errors.emplace_back("total_cb_bytes does not match the buffer list");
     }
-    if (map.total_cb_bytes > kL1CbBudgetBytes) {
-        result.errors.emplace_back("circular-buffer total exceeds the 1,260 KiB gate");
+    if (map.total_cb_bytes > budget_bytes) {
+        if (budget_bytes == static_cast<uint32_t>(kL1CbBudgetBytes)) {
+            result.errors.emplace_back("circular-buffer total exceeds the 1,260 KiB gate");
+        } else {
+            result.errors.emplace_back("circular-buffer total exceeds the configured L1 budget");
+        }
     }
-    if (kL1CbBudgetBytes > kWormholeL1Bytes) {
-        result.errors.emplace_back("gate budget exceeds Wormhole L1");
+    if (budget_bytes > capacity_bytes) {
+        if (capacity_bytes == static_cast<uint32_t>(kWormholeL1Bytes)) {
+            result.errors.emplace_back("gate budget exceeds Wormhole L1");
+        } else {
+            result.errors.emplace_back("configured L1 budget exceeds L1 capacity");
+        }
     }
     if (map.semaphore_bytes != 4u * sizeof(uint32_t)) {
         result.errors.emplace_back("expected four 32-bit semaphores");
@@ -176,6 +188,12 @@ struct LayoutValidation {
 
     result.ok = result.errors.empty();
     return result;
+}
+
+[[nodiscard]] inline LayoutValidation validate_l1_layout(const L1MemoryMap& map) {
+    return validate_l1_layout(map,
+                              static_cast<uint32_t>(kL1CbBudgetBytes),
+                              static_cast<uint32_t>(kWormholeL1Bytes));
 }
 
 } // namespace hyrender

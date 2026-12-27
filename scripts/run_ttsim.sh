@@ -30,6 +30,8 @@ render_sampling="all"
 render_frame_count=0
 render_burst_segments=3
 render_burst_length=20
+render_shard_index=0
+render_shard_count=1
 weights_rel="sim/reference_weights.bfp8"
 
 while [[ $# -gt 0 ]]; do
@@ -46,6 +48,8 @@ while [[ $# -gt 0 ]]; do
         --render-frame-count) render_frame_count="$2"; shift 2 ;;
         --render-burst-segments) render_burst_segments="$2"; shift 2 ;;
         --render-burst-length) render_burst_length="$2"; shift 2 ;;
+        --render-shard-index) render_shard_index="$2"; shift 2 ;;
+        --render-shard-count) render_shard_count="$2"; shift 2 ;;
         --weights) weights_rel="$2"; shift 2 ;;
         --help|-h) sed -n '2,13p' "$0"; exit 0 ;;
         *) echo "unknown argument: $1" >&2; exit 2 ;;
@@ -55,13 +59,25 @@ done
 for numeric_value in \
     "${halo_frames}" "${halo_multistrip_frames}" "${render_max_frames}" \
     "${render_width}" "${render_height}" "${render_frame_count}" \
-    "${render_burst_segments}" "${render_burst_length}"
+    "${render_burst_segments}" "${render_burst_length}" \
+    "${render_shard_index}" "${render_shard_count}"
 do
     if [[ ! "${numeric_value}" =~ ^[0-9]+$ ]]; then
         echo "numeric argument expected, got: ${numeric_value}" >&2
         exit 2
     fi
 done
+
+render_shard_count_value=$((10#${render_shard_count}))
+render_shard_index_value=$((10#${render_shard_index}))
+if (( render_shard_count_value < 1 )); then
+    echo "invalid --render-shard-count: ${render_shard_count}" >&2
+    exit 2
+fi
+if (( render_shard_index_value >= render_shard_count_value )); then
+    echo "invalid --render-shard-index: ${render_shard_index} (must be < --render-shard-count ${render_shard_count})" >&2
+    exit 2
+fi
 
 case "${render_sampling}" in
     all|uniform|burst) ;;
@@ -133,7 +149,7 @@ if [[ -n "${render_input_dir}" ]]; then
     input_rel="${render_input_dir#${repo_root}/}"
     out_rel="${render_out_dir#${repo_root}/}"
     weights_abs="/workspace/${weights_rel#${repo_root}/}"
-    render_block="python3 -u /workspace/sim/ttsim_render_verify.py --input-dir /workspace/${input_rel} --max-frames ${render_max_frames} --sampling ${render_sampling} --frame-count ${render_frame_count} --burst-segments ${render_burst_segments} --burst-length ${render_burst_length} --width ${render_width} --height ${render_height} --weights ${weights_abs} --out-dir /workspace/${out_rel}"
+    render_block="python3 -u /workspace/sim/ttsim_render_verify.py --input-dir /workspace/${input_rel} --max-frames ${render_max_frames} --sampling ${render_sampling} --frame-count ${render_frame_count} --burst-segments ${render_burst_segments} --burst-length ${render_burst_length} --shard-index ${render_shard_index} --shard-count ${render_shard_count} --width ${render_width} --height ${render_height} --weights ${weights_abs} --out-dir /workspace/${out_rel}"
 fi
 
 probe_block='set -e

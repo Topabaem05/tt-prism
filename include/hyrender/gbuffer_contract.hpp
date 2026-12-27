@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <limits>
@@ -14,6 +15,13 @@ inline constexpr uint32_t kHiddenBytes = 16;
 inline constexpr uint32_t kUpscaleFactor = 2;
 inline constexpr uint32_t kOutputWordsPerInputPixel = 4;
 inline constexpr uint32_t kOutputBytesPerInputPixel = 16;
+// 3D-game input contract: 32 B shading stick + 16 B motion/visibility/UI
+// auxiliary stick = 48 B per input pixel.
+inline constexpr uint32_t kMotionAuxStickBytes = 16;
+inline constexpr uint32_t kMotionAuxHalfChannels = 4;
+inline constexpr uint32_t kMotionAuxMaskChannels = 3;
+inline constexpr uint32_t kInputBytesPerInputPixel3DGame =
+    kGBufferStickBytes + kMotionAuxStickBytes;
 
 struct alignas(32) PackedPixelStick {
     uint16_t oct_normal_xy[2];             // bytes 0x00..0x03
@@ -33,10 +41,41 @@ struct alignas(16) HiddenStick {
     uint16_t values[8];
 };
 
+// Auxiliary per-pixel stream paired with PackedPixelStick for 3D games. Masks
+// are 16-bit bitsets where zero means inactive.
+struct alignas(16) MotionAuxStick {
+    uint16_t camera_mv[2];                 // bytes 0x00..0x03 FP16x2
+    uint16_t object_mv[2];                 // bytes 0x04..0x07 FP16x2
+    uint16_t linear_depth;                 // bytes 0x08..0x09
+    uint16_t occlusion_mask;               // bytes 0x0a..0x0b
+    uint16_t ui_mask;                      // bytes 0x0c..0x0d
+    uint16_t reactive_disocclusion_mask;   // bytes 0x0e..0x0f
+};
+
+inline constexpr uint16_t kOcclusionMaskNone = 0;
+inline constexpr uint16_t kOcclusionMaskOccluded = 1u << 0;
+inline constexpr uint16_t kUiMaskNone = 0;
+inline constexpr uint16_t kUiMaskHud = 1u << 0;
+inline constexpr uint16_t kUiMaskSubtitle = 1u << 1;
+inline constexpr uint16_t kReactiveDisocclusionMaskNone = 0;
+inline constexpr uint16_t kReactiveDisocclusionMaskReactive = 1u << 0;
+inline constexpr uint16_t kReactiveDisocclusionMaskDisoccluded = 1u << 1;
+
 static_assert(sizeof(PackedPixelStick) == kGBufferStickBytes);
 static_assert(sizeof(OutputStick2x) == kOutputWordsPerInputPixel * sizeof(uint32_t));
 static_assert(sizeof(HiddenStick) == kHiddenChannels * sizeof(uint16_t));
 static_assert(kOutputBytesPerInputPixel == sizeof(OutputStick2x));
+static_assert(sizeof(MotionAuxStick) == kMotionAuxStickBytes);
+static_assert(alignof(MotionAuxStick) == 16u);
+static_assert(offsetof(MotionAuxStick, camera_mv) == 0u);
+static_assert(offsetof(MotionAuxStick, object_mv) == 4u);
+static_assert(offsetof(MotionAuxStick, linear_depth) == 8u);
+static_assert(offsetof(MotionAuxStick, occlusion_mask) == 10u);
+static_assert(offsetof(MotionAuxStick, ui_mask) == 12u);
+static_assert(offsetof(MotionAuxStick, reactive_disocclusion_mask) == 14u);
+static_assert(kMotionAuxStickBytes == 16u);
+static_assert(kInputBytesPerInputPixel3DGame == 48u);
+static_assert(kGBufferStickBytes + sizeof(MotionAuxStick) == 48u);
 
 [[nodiscard]] inline uint16_t float_to_half_bits(float value) {
     uint32_t bits = 0;

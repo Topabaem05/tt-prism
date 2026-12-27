@@ -11,6 +11,8 @@
   "cyclic_phase": "strip=(step+core_gy)%strips_per_frame",
   "grid": [4, 4],
   "core_shape": [64, 32],
+  "core_w": 64,
+  "core_h": 32,
   "total_shape": [256, 128],
   "strip_h": 32,
   "frames": 100,
@@ -21,6 +23,11 @@
   "l1_wormhole_bytes": 1499136,
   "l1_blackhole_bytes": 1572864,
   "l1_gate_budget_bytes": 1290240,
+  "l1_budget_kib": 1260,
+  "l1_capacity_bytes": 1499136,
+  "l1_capacity_kib": 1464,
+  "l1_capacity_profile": "WormholeN150",
+  "cb_layout_width": 64,
   "cb_buffers": [
     {"id": "c_0", "bytes": 131072, "page_size": 2048, "format": "Float16_b"},
     {"id": "c_1", "bytes": 8192, "page_size": 2048, "format": "Float16_b"},
@@ -43,6 +50,6 @@
   "sample_words_per_page": 12,
   "sample_page_padding_words_zeroed": 4,
   "readback_words": 25600,
-  "host_elapsed_ms": 3808.553,
+  "host_elapsed_ms": 3711.779,
   "completed": true
 }

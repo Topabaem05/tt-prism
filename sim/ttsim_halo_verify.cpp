@@ -16,6 +16,7 @@
 #include <tt-metalium/execution/distributed.hpp>
 #include <tt-metalium/data_formats/data_format.hpp>
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstdint>
@@ -38,16 +39,17 @@ namespace {
 constexpr uint32_t kGridX = 4u;
 constexpr uint32_t kGridY = 4u;
 constexpr uint32_t kGridCores = kGridX * kGridY;
-constexpr uint32_t kCoreW = 64u;
+constexpr uint32_t kDefaultCoreW = 64u;
+constexpr uint32_t kLegacyMaxL1Width = 160u;
 constexpr uint32_t kStripH = 32u;
-constexpr uint32_t kTotalWidth = kGridX * kCoreW;
 constexpr uint32_t kStickBytes = 64u;
 constexpr uint32_t kOutputPageBytes = 64u;
 constexpr uint32_t kSamplesPerCoreStrip = 12u;
 
 constexpr uint32_t kL1BlackholeBytes = 1536u * 1024u;
 constexpr uint32_t kL1WormholeBytes = 1464u * 1024u;
-constexpr uint32_t kL1BudgetBytes = 1260u * 1024u;
+constexpr uint32_t kDefaultL1BudgetKib = 1260u;
+constexpr uint32_t kDefaultL1BudgetBytes = kDefaultL1BudgetKib * 1024u;
 
 struct CbSpec {
     const char* name;
@@ -57,9 +59,19 @@ struct CbSpec {
     tt::DataFormat format;
 };
 
-[[nodiscard]] std::array<CbSpec, 8> make_cb_specs(bool max_l1) {
-    const uint32_t w = max_l1 ? 160u : 64u;
-    const uint32_t h = 32u;
+[[nodiscard]] uint32_t cb_layout_width(uint32_t core_w, bool max_l1) {
+    // The legacy max-L1 profile keeps the 160-wide P150 CB allocation while
+    // the Halo compute geometry remains the default 64-wide SimMicro grid.
+    // For geometries wider than 160, the CB width follows core_w so c_8 and
+    // the strip buffers cover the actual Halo geometry.
+    return max_l1 ? std::max(core_w, kLegacyMaxL1Width) : core_w;
+}
+
+[[nodiscard]] std::array<CbSpec, 8> make_cb_specs(uint32_t core_w,
+                                                 uint32_t strip_h,
+                                                 bool max_l1) {
+    const uint32_t w = cb_layout_width(core_w, max_l1);
+    const uint32_t h = strip_h;
     return {{
         {"c_0", 0u, w * h * 32u * 2u, 2048u, tt::DataFormat::Float16_b},
         {"c_1", 1u, 8192u, 2048u, tt::DataFormat::Float16_b},
@@ -81,17 +93,19 @@ struct CbSpec {
                                         uint32_t core_gy,
                                         uint32_t strip,
                                         uint32_t sample_index,
+                                        uint32_t core_w,
                                         uint32_t core_h,
+                                        uint32_t total_width,
                                         uint32_t total_height) {
     constexpr uint32_t rows[kSamplesPerCoreStrip] = {
         0u, 0u, kStripH + 1u, kStripH + 1u,
         0u, kStripH + 1u, kStripH / 2u, kStripH / 2u,
         kStripH / 2u, 1u, kStripH, 1u};
-    constexpr uint32_t cols[kSamplesPerCoreStrip] = {
-        0u, kCoreW + 1u, 0u, kCoreW + 1u,
-        kCoreW / 2u, kCoreW / 2u, 0u, kCoreW + 1u,
-        kCoreW / 2u, 1u, kCoreW, kCoreW + 1u};
-    int32_t gx = static_cast<int32_t>(core_gx * kCoreW) + static_cast<int32_t>(cols[sample_index]) - 1;
+    const uint32_t cols[kSamplesPerCoreStrip] = {
+        0u, core_w + 1u, 0u, core_w + 1u,
+        core_w / 2u, core_w / 2u, 0u, core_w + 1u,
+        core_w / 2u, 1u, core_w, core_w + 1u};
+    int32_t gx = static_cast<int32_t>(core_gx * core_w) + static_cast<int32_t>(cols[sample_index]) - 1;
     int32_t gy = static_cast<int32_t>(core_gy * core_h + strip * kStripH) +
                  static_cast<int32_t>(rows[sample_index]) - 1;
     if (gx < 0) {
@@ -100,8 +114,8 @@ struct CbSpec {
     if (gy < 0) {
         gy = 0;
     }
-    if (gx >= static_cast<int32_t>(kTotalWidth)) {
-        gx = static_cast<int32_t>(kTotalWidth) - 1;
+    if (gx >= static_cast<int32_t>(total_width)) {
+        gx = static_cast<int32_t>(total_width) - 1;
     }
     if (gy >= static_cast<int32_t>(total_height)) {
         gy = static_cast<int32_t>(total_height) - 1;
@@ -111,6 +125,7 @@ struct CbSpec {
 
 void write_json(const std::filesystem::path& path,
                 uint32_t frames,
+                uint32_t core_w,
                 uint32_t core_h,
                 const std::vector<uint32_t>& words,
                 uint64_t samples_checked,
@@ -118,6 +133,9 @@ void write_json(const std::filesystem::path& path,
                 bool max_l1,
                 const std::array<CbSpec, 8>& cb_specs,
                 uint32_t l1_total,
+                uint32_t l1_budget_bytes,
+                uint32_t l1_capacity_bytes,
+                uint32_t cb_width,
                 double host_elapsed_ms) {
     if (path.empty()) {
         return;
@@ -125,6 +143,7 @@ void write_json(const std::filesystem::path& path,
     const char* sim_path = std::getenv("TT_METAL_SIMULATOR");
     const char* runtime_root = std::getenv("TT_METAL_RUNTIME_ROOT");
     const uint32_t num_strips = core_h / kStripH;
+    const uint32_t total_width = kGridX * core_w;
     const uint32_t total_height = kGridY * core_h;
     const uint32_t strips_total = frames * num_strips;
     uint32_t seeded_rows = 0u;
@@ -141,7 +160,40 @@ void write_json(const std::filesystem::path& path,
         horizontal_msgs_per_frame + seed_msgs_per_frame + vertical_msgs_per_frame;
     const uint64_t bytes_per_frame =
         (horizontal_msgs_per_frame + seed_msgs_per_frame) * kStickBytes +
-        vertical_msgs_per_frame * (kCoreW + 2u) * kStickBytes;
+        vertical_msgs_per_frame * (core_w + 2u) * kStickBytes;
+
+    const bool legacy_max_l1 = max_l1 && cb_width <= kLegacyMaxL1Width;
+    const bool p150_geometry = (core_w == 192u && core_h == 96u);
+    const bool p150_budget = l1_budget_bytes > kDefaultL1BudgetBytes;
+    const std::string profile = legacy_max_l1
+                                    ? "SimMicro_Halo_P150_CB_Allocation"
+                                    : (p150_geometry
+                                           ? (max_l1 ? "P150Full120_Halo_CB_Allocation"
+                                                     : "P150Full120_Halo")
+                                           : (max_l1 ? "SimMicro_Halo_P150_CB_Allocation"
+                                                     : "SimMicro"));
+    const std::string l1_profile =
+        (legacy_max_l1 || max_l1 || p150_geometry || p150_budget) ? "BlackholeP150"
+                                                                   : "SimMicro";
+    const std::string halo_geometry_profile =
+        p150_geometry ? "P150Full120" : (core_w == kDefaultCoreW ? "SimMicro" : "custom");
+    const std::string l1_profile_note =
+        legacy_max_l1
+            ? "full P150 CB allocation accepted; Halo compute geometry remains 4x4 SimMicro 64-wide"
+            : (core_w == kDefaultCoreW && core_h == kStripH && !max_l1 && !p150_budget
+                   ? "SimMicro 4x4 64-wide Halo geometry and CB allocation"
+                   : (p150_geometry
+                          ? "P150 Full120 geometry 192x96 with dynamic CB allocation; L1 budget " +
+                                std::to_string(l1_budget_bytes / 1024u) +
+                                " KiB within " +
+                                std::to_string(l1_capacity_bytes / 1024u) + " KiB capacity"
+                          : "Halo geometry " + std::to_string(kGridX) + "x" +
+                                std::to_string(kGridY) + " core " + std::to_string(core_w) +
+                                "x" + std::to_string(core_h) + "; CB layout width " +
+                                std::to_string(cb_width) + "; L1 budget " +
+                                std::to_string(l1_budget_bytes / 1024u) + " KiB"));
+    const char* l1_capacity_profile =
+        (l1_capacity_bytes == kL1BlackholeBytes) ? "BlackholeP150" : "WormholeN150";
 
     std::ofstream out(path, std::ios::trunc);
     if (!out) {
@@ -152,19 +204,18 @@ void write_json(const std::filesystem::path& path,
         << "  \"tt_metal_version\": \"0.85.0\",\n"
         << "  \"tt_metal_simulator\": \"" << (sim_path ? sim_path : "") << "\",\n"
         << "  \"tt_metal_runtime_root\": \"" << (runtime_root ? runtime_root : "") << "\",\n"
-        << "  \"profile\": \""
-        << (max_l1 ? "SimMicro_Halo_P150_CB_Allocation" : "SimMicro") << "\",\n"
-        << "  \"l1_profile\": \"" << (max_l1 ? "BlackholeP150" : "SimMicro") << "\",\n"
-        << "  \"halo_geometry_profile\": \"SimMicro\",\n"
-        << "  \"l1_profile_note\": \""
-        << (max_l1 ? "full P150 CB allocation accepted; Halo compute geometry remains 4x4 SimMicro 64-wide"
-                   : "SimMicro 4x4 64-wide Halo geometry and CB allocation") << "\",\n"
+        << "  \"profile\": \"" << profile << "\",\n"
+        << "  \"l1_profile\": \"" << l1_profile << "\",\n"
+        << "  \"halo_geometry_profile\": \"" << halo_geometry_profile << "\",\n"
+        << "  \"l1_profile_note\": \"" << l1_profile_note << "\",\n"
         << "  \"halo_probe_mode\": \""
         << (num_strips == 1u ? "single-strip-per-core" : "cyclic-multi-strip") << "\",\n"
         << "  \"cyclic_phase\": \"strip=(step+core_gy)%strips_per_frame\",\n"
         << "  \"grid\": [" << kGridX << ", " << kGridY << "],\n"
-        << "  \"core_shape\": [" << kCoreW << ", " << core_h << "],\n"
-        << "  \"total_shape\": [" << kTotalWidth << ", " << total_height << "],\n"
+        << "  \"core_shape\": [" << core_w << ", " << core_h << "],\n"
+        << "  \"core_w\": " << core_w << ",\n"
+        << "  \"core_h\": " << core_h << ",\n"
+        << "  \"total_shape\": [" << total_width << ", " << total_height << "],\n"
         << "  \"strip_h\": " << kStripH << ",\n"
         << "  \"frames\": " << frames << ",\n"
         << "  \"strips_per_frame\": " << num_strips << ",\n"
@@ -174,7 +225,12 @@ void write_json(const std::filesystem::path& path,
         << (static_cast<double>(l1_total) / 1024.0) << ",\n"
         << "  \"l1_wormhole_bytes\": " << kL1WormholeBytes << ",\n"
         << "  \"l1_blackhole_bytes\": " << kL1BlackholeBytes << ",\n"
-        << "  \"l1_gate_budget_bytes\": " << kL1BudgetBytes << ",\n"
+        << "  \"l1_gate_budget_bytes\": " << l1_budget_bytes << ",\n"
+        << "  \"l1_budget_kib\": " << (l1_budget_bytes / 1024u) << ",\n"
+        << "  \"l1_capacity_bytes\": " << l1_capacity_bytes << ",\n"
+        << "  \"l1_capacity_kib\": " << (l1_capacity_bytes / 1024u) << ",\n"
+        << "  \"l1_capacity_profile\": \"" << l1_capacity_profile << "\",\n"
+        << "  \"cb_layout_width\": " << cb_width << ",\n"
         << "  \"cb_buffers\": [\n";
     for (size_t i = 0; i < cb_specs.size(); ++i) {
         const auto& cb = cb_specs[i];
@@ -209,6 +265,8 @@ int main(int argc, char** argv) {
     try {
         uint32_t frames = 1u;
         uint32_t core_h = kStripH;
+        uint32_t core_w = kDefaultCoreW;
+        uint32_t l1_budget_kib = kDefaultL1BudgetKib;
         bool max_l1 = false;
         std::filesystem::path kernel_path =
             "/workspace/kernels/dataflow/ttsim_halo_probe.cpp";
@@ -227,6 +285,10 @@ int main(int argc, char** argv) {
                 frames = static_cast<uint32_t>(std::stoul(next()));
             } else if (arg == "--core-h") {
                 core_h = static_cast<uint32_t>(std::stoul(next()));
+            } else if (arg == "--core-w") {
+                core_w = static_cast<uint32_t>(std::stoul(next()));
+            } else if (arg == "--l1-budget-kib") {
+                l1_budget_kib = static_cast<uint32_t>(std::stoul(next()));
             } else if (arg == "--kernel") {
                 kernel_path = next();
             } else if (arg == "--json-out") {
@@ -236,7 +298,8 @@ int main(int argc, char** argv) {
             } else if (arg == "--max-l1-profile") {
                 max_l1 = true;
             } else if (arg == "--help" || arg == "-h") {
-                std::cout << "usage: ttsim_halo_verify [--frames N] [--core-h N] [--kernel PATH] "
+                std::cout << "usage: ttsim_halo_verify [--frames N] [--core-h N] [--core-w N] "
+                             "[--l1-budget-kib N] [--max-l1-profile] [--kernel PATH] "
                              "[--json-out FILE] [--raw-out FILE]\n";
                 return 0;
             } else {
@@ -249,7 +312,21 @@ int main(int argc, char** argv) {
         if (core_h < kStripH || (core_h % kStripH) != 0u) {
             throw std::runtime_error("--core-h must be a positive multiple of 32");
         }
+        if (core_w == 0u || (core_w % 32u) != 0u) {
+            throw std::runtime_error("--core-w must be a positive multiple of 32");
+        }
+        if (l1_budget_kib == 0u) {
+            throw std::runtime_error("--l1-budget-kib must be >= 1");
+        }
+        const uint64_t l1_budget_bytes64 =
+            static_cast<uint64_t>(l1_budget_kib) * 1024u;
+        if (l1_budget_bytes64 > kL1BlackholeBytes) {
+            throw std::runtime_error(
+                "--l1-budget-kib exceeds Blackhole/P150 L1 capacity (1536 KiB)");
+        }
+        const uint32_t l1_budget_bytes = static_cast<uint32_t>(l1_budget_bytes64);
         const uint32_t num_strips = core_h / kStripH;
+        const uint32_t total_width = kGridX * core_w;
         const uint32_t total_height = kGridY * core_h;
         if (!std::filesystem::is_regular_file(kernel_path)) {
             throw std::runtime_error("kernel source not found: " + kernel_path.string());
@@ -267,14 +344,28 @@ int main(int argc, char** argv) {
 
         const CoreRange all_cores({0u, 0u}, {kGridX - 1u, kGridY - 1u});
 
-        const auto cb_specs = make_cb_specs(max_l1);
+        const uint32_t cb_width = cb_layout_width(core_w, max_l1);
+        const auto cb_specs = make_cb_specs(core_w, kStripH, max_l1);
         uint32_t l1_total = 0u;
         for (const auto& cb : cb_specs) {
             l1_total += cb.bytes;
         }
-        if (l1_total > kL1BudgetBytes || l1_total > kL1BlackholeBytes ||
-            l1_total > kL1WormholeBytes) {
-            throw std::runtime_error("L1 circular-buffer budget exceeded");
+        const bool p150_capacity = max_l1 || l1_budget_bytes > kDefaultL1BudgetBytes;
+        const uint32_t l1_capacity_bytes =
+            p150_capacity ? kL1BlackholeBytes : kL1WormholeBytes;
+        if (l1_budget_bytes > l1_capacity_bytes) {
+            throw std::runtime_error("L1 circular-buffer budget exceeds L1 capacity");
+        }
+        if (l1_total > l1_budget_bytes) {
+            throw std::runtime_error(
+                "L1 circular-buffer budget exceeded: needs " + std::to_string(l1_total) +
+                " B, budget is " + std::to_string(l1_budget_bytes) + " B (" +
+                std::to_string(l1_budget_kib) + " KiB)");
+        }
+        if (l1_total > l1_capacity_bytes) {
+            throw std::runtime_error(
+                "L1 circular-buffer capacity exceeded: needs " + std::to_string(l1_total) +
+                " B, capacity is " + std::to_string(l1_capacity_bytes) + " B");
         }
 
         // Exact SimMicro or BlackholeP150 L1 circular-buffer allocation.
@@ -346,7 +437,7 @@ int main(int argc, char** argv) {
 
             std::vector<uint32_t> args(64u, 0u);
             args[0] = static_cast<uint32_t>(CBIndex::c_8);
-            args[1] = kCoreW;
+            args[1] = core_w;
             args[2] = kStripH;
             args[3] = neighbor_mask;
             args[4] = has_east ? physical[(cy * kGridX) + cx + 1u].x : self.x;
@@ -371,7 +462,7 @@ int main(int argc, char** argv) {
             args[25] = core_h;
             args[26] = kGridX;
             args[27] = kGridY;
-            args[28] = kTotalWidth;
+            args[28] = total_width;
             args[29] = total_height;
             args[30] = output_addr;
             args[31] = static_cast<uint32_t>(CBIndex::c_17);
@@ -407,7 +498,8 @@ int main(int argc, char** argv) {
                         const uint32_t cy = core / kGridX;
                         for (uint32_t sample = 0u; sample < kSamplesPerCoreStrip; ++sample) {
                             const uint32_t expected =
-                                reference_sample(frame, cx, cy, strip, sample, core_h, total_height);
+                                reference_sample(frame, cx, cy, strip, sample, core_w,
+                                                 core_h, total_width, total_height);
                             const uint32_t got = words[page * (kOutputPageBytes / sizeof(uint32_t)) + sample];
                             ++samples_checked;
                             if (got != expected) {
@@ -427,8 +519,9 @@ int main(int argc, char** argv) {
 
         const double host_elapsed_ms =
             std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - host_start).count();
-        write_json(json_path, frames, core_h, words, samples_checked, mismatches,
-                   max_l1, cb_specs, l1_total, host_elapsed_ms);
+        write_json(json_path, frames, core_w, core_h, words, samples_checked, mismatches,
+                   max_l1, cb_specs, l1_total, l1_budget_bytes, l1_capacity_bytes,
+                   cb_width, host_elapsed_ms);
         if (!raw_path.empty()) {
             std::ofstream raw(raw_path, std::ios::binary | std::ios::trunc);
             if (!raw) {
@@ -450,9 +543,12 @@ int main(int argc, char** argv) {
             2ull * kGridX * (kGridY - 1u);
         const uint64_t messages = messages_per_frame * frames;
         std::cout << "ttsim Halo probe: SimMicro 4x4, " << frames << " frame(s), "
-                  << (frames * num_strips) << " strip(s), core_h=" << core_h
-                  << ", L1 CB " << l1_total << " B/core"
-                  << (max_l1 ? " (BlackholeP150 L1 profile)" : " (SimMicro L1 profile)") << '\n';
+                  << (frames * num_strips) << " strip(s), core=" << core_w << "x" << core_h
+                  << ", L1 CB " << l1_total << " B/core (budget " << l1_budget_kib
+                  << " KiB, capacity " << (l1_capacity_bytes / 1024u) << " KiB)"
+                  << ((max_l1 || p150_capacity) ? " (BlackholeP150 L1 profile)"
+                                               : " (SimMicro L1 profile)")
+                  << '\n';
         std::cout << "halo_samples_checked=" << samples_checked << " mismatches=" << mismatches
                   << " halo_payload_messages=" << messages << '\n';
         mesh_device->close();

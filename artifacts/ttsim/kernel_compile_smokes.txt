@@ -7,6 +7,9 @@ PASS: official hello-world compute kernel JIT compiled and executed
 PASS: production BRISC kernel kernels/dataflow/brisc_ingress_egress.cpp
   JIT compiled on RISCV_0 and returned with zero-strip runtime arguments
 
+PASS: production BRISC 48 B/px 3D kernel kernels/dataflow/brisc_ingress_egress_3d.cpp
+  JIT compiled on RISCV_0 with 25 runtime args and returned with zero strips
+
 PASS: shared Halo protocol kernels/dataflow/noc_halo_protocol.hpp
   executed on RISCV_1 on 4x4 cores; production NRISC wrapper compiles against
   the same header

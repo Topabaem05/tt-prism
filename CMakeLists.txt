@@ -62,6 +62,13 @@ if(BUILD_TESTING)
         add_test(NAME gate_g3_motion_aux COMMAND test_g3_motion_aux_contract)
     endif()
 
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/sim_gates/test_g4_full120_3d_layout.cpp")
+        add_executable(test_g4_full120_3d_layout tests/sim_gates/test_g4_full120_3d_layout.cpp)
+        target_link_libraries(test_g4_full120_3d_layout PRIVATE hyrender::hyrender)
+        target_compile_options(test_g4_full120_3d_layout PRIVATE ${HYRENDER_WARN_FLAGS})
+        add_test(NAME gate_g4_full120_3d COMMAND test_g4_full120_3d_layout)
+    endif()
+
     find_package(Python3 COMPONENTS Interpreter)
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/sim_gates/test_g2_ttsim_numerical.py" AND Python3_Interpreter_FOUND)
         set(HYRENDER_TEST_PYTHON "${Python3_EXECUTABLE}")
@@ -104,6 +111,16 @@ if(BUILD_TESTING)
         endif()
         add_test(NAME gate_parallel_shards
             COMMAND "${HYRENDER_SHARD_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/sim_gates/test_parallel_shards.py"
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+    endif()
+
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/sim_gates/test_g4_temporal_sr.py" AND Python3_Interpreter_FOUND)
+        set(HYRENDER_TEMPORAL_PYTHON "${Python3_EXECUTABLE}")
+        if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.venv/bin/python")
+            set(HYRENDER_TEMPORAL_PYTHON "${CMAKE_CURRENT_SOURCE_DIR}/.venv/bin/python")
+        endif()
+        add_test(NAME gate_g4_temporal_sr
+            COMMAND "${HYRENDER_TEMPORAL_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/sim_gates/test_g4_temporal_sr.py"
             WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
     endif()
 endif()

@@ -15,6 +15,7 @@ inline constexpr uint32_t kBlackholeL1Bytes = 1536u * 1024u;
 inline constexpr uint32_t kL1CbBudgetBytes = 1260u * 1024u;
 inline constexpr uint32_t kNoCStickBytes = 64u;
 inline constexpr uint32_t kNoCAlignmentBytes = 64u;
+inline constexpr uint32_t kL1CbWeights3DBytes = 180u * 1024u;
 
 enum class CBIndex : uint32_t {
     c0 = 0,
@@ -94,6 +95,58 @@ struct L1MemoryMap {
     for (size_t i = 0; i < map.buffers.size(); ++i) {
         // Align each base to 64 bytes even for malformed test inputs so the
         // validator can report the actual misalignment instead of hiding it.
+        const uint64_t alignment = map.buffers[i].noc_alignment == 0 ? 1u : map.buffers[i].noc_alignment;
+        offset = ((offset + alignment - 1u) / alignment) * alignment;
+        map.offsets[i] = offset;
+        offset += map.buffers[i].bytes;
+    }
+    map.total_cb_bytes = static_cast<uint32_t>(offset);
+    map.semaphore_bytes = 4u * sizeof(uint32_t);
+    return map;
+}
+
+// Full120 P150 3D-game variant: the 48 B/px input contract (32 B shading stick
+// plus 16 B motion/UI-mask auxiliary stick) grows the double-buffered c0 strip
+// by 50% versus the 32 B/px layout, and c2 is reduced to 180 KiB because dense
+// weights are sharded/L2/GDDR-resident.
+[[nodiscard]] inline L1MemoryMap make_l1_memory_map_3d(uint32_t grid_x = 10u,
+                                                      uint32_t grid_y = 12u,
+                                                      uint32_t core_w = 192u,
+                                                      uint32_t core_h = 96u,
+                                                      uint32_t strip_h = 32u,
+                                                      uint32_t num_conv_layers = 6u) {
+    L1MemoryMap map;
+    map.grid_x = grid_x;
+    map.grid_y = grid_y;
+    map.core_w = core_w;
+    map.core_h = core_h;
+    map.strip_h = strip_h;
+    map.num_conv_layers = num_conv_layers;
+
+    const uint64_t w = core_w;
+    const uint64_t h = strip_h;
+    const uint64_t input_bytes_per_px =
+        kGBufferStickBytes + kMotionAuxStickBytes;
+    static_assert(kGBufferStickBytes + kMotionAuxStickBytes ==
+                      kInputBytesPerInputPixel3DGame &&
+                  kInputBytesPerInputPixel3DGame == 48u,
+                  "3D-game input contract must be 48 B/px");
+
+    map.buffers = {{
+        {CBIndex::c0, "cb_in_gbuf_sticks",
+         static_cast<uint32_t>(w * h * input_bytes_per_px * 2u), kNoCAlignmentBytes},
+        {CBIndex::c1, "cb_mat_latent_lut", 64u * 64u * 2u, kNoCAlignmentBytes},
+        {CBIndex::c2, "cb_weights_all", kL1CbWeights3DBytes, kNoCAlignmentBytes},
+        {CBIndex::c8, "cb_halo_padded_act",
+         static_cast<uint32_t>((w + 2u) * (h + 2u) * kNoCStickBytes), kNoCAlignmentBytes},
+        {CBIndex::c16, "cb_tilized_im2col", 32u * 2048u, kNoCAlignmentBytes},
+        {CBIndex::c17, "cb_accum_pingpong", 32u * 2048u, kNoCAlignmentBytes},
+        {CBIndex::c24, "cb_out_rgb_2x", static_cast<uint32_t>(w * h * 4u * 4u), kNoCAlignmentBytes},
+        {CBIndex::c25, "cb_out_next_hidden", static_cast<uint32_t>(w * h * 16u), kNoCAlignmentBytes},
+    }};
+
+    uint64_t offset = 0;
+    for (size_t i = 0; i < map.buffers.size(); ++i) {
         const uint64_t alignment = map.buffers[i].noc_alignment == 0 ? 1u : map.buffers[i].noc_alignment;
         offset = ((offset + alignment - 1u) / alignment) * alignment;
         map.offsets[i] = offset;

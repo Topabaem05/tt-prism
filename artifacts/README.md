@@ -37,6 +37,8 @@ used when reading the budget table.
 
 The research directory contains `frame_sampling_analysis.json` (exact subset
 analysis over the 180-frame STK and DiRT reports: uniform, feature-coverage and
-contiguous-burst layouts) and `frame_optimization_sources.json` (collected
-Tenstorrent/VQA references). See `docs/frame_count_optimization_research.md`
-for the resulting 60-frame recommendation and throughput optimization plan.
+contiguous-burst layouts), `frame_optimization_sources.json` (collected
+Tenstorrent/VQA references), and `optimized_render_benchmarks.json` (STK/DiRT
+pre/post optimization timings, numerical checks and matmul scaling). See
+`docs/frame_count_optimization_research.md` for the resulting 60-frame policy
+and throughput optimization results.

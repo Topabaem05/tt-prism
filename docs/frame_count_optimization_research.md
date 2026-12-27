@@ -126,7 +126,11 @@ throughput changes (vs 141.3 s for the earlier 180-frame run), with PCC mean
 0.998932 and PSNR mean 78.391 dB matching the pre-optimization exact-subset
 prediction. After the conv-stack/SiLU/host-clamp optimizations below, the same
 60-frame run took 23.98 s (mean 0.393 s/frame) with PCC mean 0.999085, PSNR
-mean 79.408 dB and hidden max 0.002818.
+mean 79.408 dB and hidden max 0.002818. On DiRT Rally 1.1.4 the optimized
+60-frame burst run took 24.28 s (mean 0.398 s/frame) versus 158.62 s for the
+original 180-frame baseline (-84.7% wall time), with PCC mean 0.999054, PSNR
+mean 79.005 dB, hidden max 0.002845 and zero-light mean luminance 0. The raw
+numbers are in `artifacts/research/optimized_render_benchmarks.json`.
 
 The order should follow variance, not a fixed frame count: compare the running
 mean/worst error and stop once the configured CI or margin is stable. For a
@@ -189,6 +193,10 @@ fixed runtime budget, 60 frames is the best current tradeoff on both games.
   reuse; on ttsim, memory pressure must be measured. Official docs:
   [TT-NN matmul](https://docs.tenstorrent.com/tt-metal/latest/ttnn/ttnn/api/ttnn.matmul.html),
   [multicast program config](https://docs.tenstorrent.com/tt-metal/latest/ttnn/ttnn/api/ttnn.MatmulMultiCoreReuseMultiCastProgramConfig.html).
+  A local M-scaling microbenchmark measured 0.134 s for `M=9216` and 0.252 s
+  for `M=18432` (2x M -> ~1.9x time), i.e. near-linear compute scaling. Micro-
+  batching should therefore be treated as a dispatch-overhead reduction, not a
+  free multiplier for ttsim throughput.
 * **ttsim-specific behavior:** keep `TT_METAL_SLOW_DISPATCH_MODE=1`; the
   official ttsim lesson states fast dispatch can run slower and is not
   deterministic under simulation, and hardware cycle/performance counters are

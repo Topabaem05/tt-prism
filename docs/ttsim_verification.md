@@ -111,8 +111,14 @@ G2 value because TT-NN stores intermediate activations in bfloat8_b before the
 host-side FP16 output packing; the FP16 packed hidden contract itself is
 unchanged.
 
-The ttsim wall time is about 141 seconds for 180 frames including startup; it
-is a functional simulator and is never treated as a real FPS measurement.
+The ttsim wall time of the original 180-frame baseline is about 141 seconds
+including startup; it is a functional simulator and is never treated as a real
+FPS measurement. The optimized pipeline (`--sampling burst`, 3x20 frames,
+conv-tap K-concatenation, fused SiLU and host clamp) reduced the 60-frame STK
+run to 23.98 s and the 60-frame DiRT run to 24.28 s; see
+`docs/frame_count_optimization_research.md` and
+`artifacts/research/optimized_render_benchmarks.json`. The historical
+180-frame PNG/MP4 and metric artifacts above remain the full-audit baseline.
 
 ## SuperTuxKart 1.5 provenance
 

@@ -269,3 +269,6 @@ profiles. Compute budget numbers use an explicit 0.5M-MAC/px dense model and
 * artifacts/research/frame_sampling_analysis.json and
   frame_optimization_sources.json - frame-count subset analysis and collected
   optimization references (see docs/frame_count_optimization_research.md).
+* artifacts/research/optimized_render_benchmarks.json and
+  p150_rtx5070_target.json - optimized two-game measurements and P150 target
+  roofline model (see docs/p150_rtx5070_target_design.md).

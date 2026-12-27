@@ -97,3 +97,9 @@ less simulator time with <=0.02 dB mean PSNR bias in the two-game subset study)
 and a TT-NN graph/dispatch optimization plan. Local data and sources are under
 `artifacts/research/`.
 
+`docs/p150_rtx5070_target_design.md` and
+`artifacts/research/p150_rtx5070_target.json` define the P150 target design:
+120-core 10x12 candidate geometry, 4K60 3840x2304/3840x2160 frame budget,
+75% BLOCKFP8 compute-stage utilization target, and a comparison against the
+official Blackhole p150a and RTX 5070 specifications.
+

@@ -39,6 +39,9 @@ The research directory contains `frame_sampling_analysis.json` (exact subset
 analysis over the 180-frame STK and DiRT reports: uniform, feature-coverage and
 contiguous-burst layouts), `frame_optimization_sources.json` (collected
 Tenstorrent/VQA references), and `optimized_render_benchmarks.json` (STK/DiRT
-pre/post optimization timings, numerical checks and matmul scaling). See
+pre/post optimization timings, numerical checks and matmul scaling), and
+`p150_rtx5070_target.json` (P150 vs RTX 5070 specification/roofline target
+model). See
 `docs/frame_count_optimization_research.md` for the resulting 60-frame policy
-and throughput optimization results.
+and throughput optimization results, and `docs/p150_rtx5070_target_design.md`
+for the P150 near-RTX 5070-class architecture target.

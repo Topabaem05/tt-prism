@@ -1,0 +1,337 @@
+{
+  "method": "official specifications + profile workload roofline + existing tt-npe frame cycles; planning model, not measured P150 FPS",
+  "p150": {
+    "product": "Blackhole p150a",
+    "tensix_cores": 120,
+    "ai_clock_ghz": 1.35,
+    "big_riscv_cores": 16,
+    "sram_mb": 180,
+    "memory_type": "GDDR6",
+    "memory_gb": 32,
+    "memory_bandwidth_gbs": 512,
+    "blockfp8_tflops": 664,
+    "pcie": "PCIe 5.0 x16",
+    "tbp_w": 300
+  },
+  "rtx5070": {
+    "product": "GeForce RTX 5070",
+    "architecture": "Blackwell GB205",
+    "cuda_cores": 6144,
+    "boost_clock_ghz": 2.51,
+    "fp32_tflops": 30.9,
+    "ai_tops": 988,
+    "tensor_cores": 192,
+    "ray_tracing_cores": 48,
+    "rt_tflops": 93.6,
+    "l1_kb": 6144,
+    "l2_kb": 49152,
+    "memory_type": "GDDR7",
+    "memory_gb": 12,
+    "memory_bandwidth_gbs": 672,
+    "tbp_w": 250
+  },
+  "profile": {
+    "grid": [
+      12,
+      9
+    ],
+    "core_shape": [
+      160,
+      128
+    ],
+    "active_cores": 108,
+    "input_resolution": [
+      1920,
+      1152
+    ],
+    "output_resolution": [
+      3840,
+      2304
+    ],
+    "display_crop": [
+      3840,
+      2160
+    ],
+    "strip_h": 32,
+    "l1_cb_bytes_per_core": 1287936,
+    "l1_context": "legacy cross-profile gate <=1,260 KiB/core inside P150 1,536 KiB/core L1"
+  },
+  "profile_120_core_candidate": {
+    "grid": [
+      10,
+      12
+    ],
+    "core_shape": [
+      192,
+      96
+    ],
+    "active_cores": 120,
+    "input_resolution": [
+      1920,
+      1152
+    ],
+    "output_resolution": [
+      3840,
+      2304
+    ],
+    "strip_h": 32,
+    "estimated_l1_cb_bytes_per_core": 1455872,
+    "p150_l1_capacity_bytes": 1572864,
+    "headroom_bytes": 116992,
+    "note": "124 KiB/core more CB footprint than 12x9 profile but fits P150 L1; exceeds conservative 1,260 KiB cross-profile gate and needs a P150-specific validation budget/update."
+  },
+  "workload": {
+    "input_pixels": 2211840,
+    "output_pixels": 8847360,
+    "frame_bytes": 141557760,
+    "frame_bytes_mib": 135.0,
+    "frame_bytes_at_60fps_gbs": 8.4934656,
+    "host_reference_ms_1920x1200": 8.716263104411288,
+    "host_pixel_scaled_ms": 8.367612580234837,
+    "pcie_conservative_50gbs_ms": 2.8311552,
+    "pcie_theoretical_128gbs_ms": 1.10592,
+    "dram_512gbs_ms": 0.27648,
+    "npe_frame_cycles": 105702,
+    "npe_ms_at_p150_1p35ghz": 0.07829777777777777,
+    "npe_ms_at_1p5ghz": 0.070468,
+    "models": {
+      "reference_compact_1504mac": {
+        "macs_per_input_pixel": 1504,
+        "flops_per_frame": 6653214720.0,
+        "gflops_per_frame": 6.65321472,
+        "tflops_at_60fps": 0.3991928832,
+        "p150_peak_time_ms": 0.010019901686746989,
+        "p150_108core_peak_time_ms": 0.011133224096385543,
+        "utilization": {
+          "50pct": {
+            "compute_stage_ms": 0.020039803373493977,
+            "serial_stk_host_ms": 11.64575588556256,
+            "serial_scaled_host_ms": 11.297105361386109,
+            "pipeline_throughput_ms": 8.716263104411288,
+            "serial_within_16p6ms": true,
+            "pipeline_within_16p6ms": true
+          },
+          "60pct": {
+            "compute_stage_ms": 0.016699836144578314,
+            "serial_stk_host_ms": 11.642415918333644,
+            "serial_scaled_host_ms": 11.293765394157193,
+            "pipeline_throughput_ms": 8.716263104411288,
+            "serial_within_16p6ms": true,
+            "pipeline_within_16p6ms": true
+          },
+          "65pct": {
+            "compute_stage_ms": 0.015415233364226134,
+            "serial_stk_host_ms": 11.641131315553292,
+            "serial_scaled_host_ms": 11.29248079137684,
+            "pipeline_throughput_ms": 8.716263104411288,
+            "serial_within_16p6ms": true,
+            "pipeline_within_16p6ms": true
+          },
+          "70pct": {
+            "compute_stage_ms": 0.014314145266781412,
+            "serial_stk_host_ms": 11.640030227455846,
+            "serial_scaled_host_ms": 11.291379703279395,
+            "pipeline_throughput_ms": 8.716263104411288,
+            "serial_within_16p6ms": true,
+            "pipeline_within_16p6ms": true
+          },
+          "75pct": {
+            "compute_stage_ms": 0.013359868915662652,
+            "serial_stk_host_ms": 11.639075951104727,
+            "serial_scaled_host_ms": 11.290425426928277,
+            "pipeline_throughput_ms": 8.716263104411288,
+            "serial_within_16p6ms": true,
+            "pipeline_within_16p6ms": true
+          },
+          "80pct": {
+            "compute_stage_ms": 0.012524877108433736,
+            "serial_stk_host_ms": 11.638240959297498,
+            "serial_scaled_host_ms": 11.289590435121047,
+            "pipeline_throughput_ms": 8.716263104411288,
+            "serial_within_16p6ms": true,
+            "pipeline_within_16p6ms": true
+          },
+          "85pct": {
+            "compute_stage_ms": 0.011788119631467045,
+            "serial_stk_host_ms": 11.637504201820532,
+            "serial_scaled_host_ms": 11.28885367764408,
+            "pipeline_throughput_ms": 8.716263104411288,
+            "serial_within_16p6ms": true,
+            "pipeline_within_16p6ms": true
+          },
+          "100pct": {
+            "compute_stage_ms": 0.010019901686746989,
+            "serial_stk_host_ms": 11.635735983875811,
+            "serial_scaled_host_ms": 11.28708545969936,
+            "pipeline_throughput_ms": 8.716263104411288,
+            "serial_within_16p6ms": true,
+            "pipeline_within_16p6ms": true
+          }
+        }
+      },
+      "padded_ttnn_11264mac": {
+        "macs_per_input_pixel": 11264,
+        "flops_per_frame": 49828331520.0,
+        "gflops_per_frame": 49.82833152,
+        "tflops_at_60fps": 2.9896998912,
+        "p150_peak_time_ms": 0.07504266795180724,
+        "p150_108core_peak_time_ms": 0.08338074216867469,
+        "utilization": {
+          "50pct": {
+            "compute_stage_ms": 0.15008533590361448,
+            "serial_stk_host_ms": 11.77580141809268,
+            "serial_scaled_host_ms": 11.42715089391623,
+            "pipeline_throughput_ms": 8.716263104411288,
+            "serial_within_16p6ms": true,
+            "pipeline_within_16p6ms": true
+          },
+          "60pct": {
+            "compute_stage_ms": 0.12507111325301204,
+            "serial_stk_host_ms": 11.750787195442078,
+            "serial_scaled_host_ms": 11.402136671265627,
+            "pipeline_throughput_ms": 8.716263104411288,
+            "serial_within_16p6ms": true,
+            "pipeline_within_16p6ms": true
+          },
+          "65pct": {
+            "compute_stage_ms": 0.11545025838739574,
+            "serial_stk_host_ms": 11.741166340576461,
+            "serial_scaled_host_ms": 11.39251581640001,
+            "pipeline_throughput_ms": 8.716263104411288,
+            "serial_within_16p6ms": true,
+            "pipeline_within_16p6ms": true
+          },
+          "70pct": {
+            "compute_stage_ms": 0.10720381135972462,
+            "serial_stk_host_ms": 11.73291989354879,
+            "serial_scaled_host_ms": 11.384269369372339,
+            "pipeline_throughput_ms": 8.716263104411288,
+            "serial_within_16p6ms": true,
+            "pipeline_within_16p6ms": true
+          },
+          "75pct": {
+            "compute_stage_ms": 0.10005689060240965,
+            "serial_stk_host_ms": 11.725772972791475,
+            "serial_scaled_host_ms": 11.377122448615024,
+            "pipeline_throughput_ms": 8.716263104411288,
+            "serial_within_16p6ms": true,
+            "pipeline_within_16p6ms": true
+          },
+          "80pct": {
+            "compute_stage_ms": 0.09380333493975904,
+            "serial_stk_host_ms": 11.719519417128824,
+            "serial_scaled_host_ms": 11.370868892952373,
+            "pipeline_throughput_ms": 8.716263104411288,
+            "serial_within_16p6ms": true,
+            "pipeline_within_16p6ms": true
+          },
+          "85pct": {
+            "compute_stage_ms": 0.0882854917080085,
+            "serial_stk_host_ms": 11.714001573897074,
+            "serial_scaled_host_ms": 11.365351049720623,
+            "pipeline_throughput_ms": 8.716263104411288,
+            "serial_within_16p6ms": true,
+            "pipeline_within_16p6ms": true
+          },
+          "100pct": {
+            "compute_stage_ms": 0.07504266795180724,
+            "serial_stk_host_ms": 11.700758750140873,
+            "serial_scaled_host_ms": 11.352108225964422,
+            "pipeline_throughput_ms": 8.716263104411288,
+            "serial_within_16p6ms": true,
+            "pipeline_within_16p6ms": true
+          }
+        }
+      },
+      "sdd_dense_500000mac": {
+        "macs_per_input_pixel": 500000,
+        "flops_per_frame": 2211840000000.0,
+        "gflops_per_frame": 2211.84,
+        "tflops_at_60fps": 132.7104,
+        "p150_peak_time_ms": 3.331084337349398,
+        "p150_108core_peak_time_ms": 3.7012048192771085,
+        "utilization": {
+          "50pct": {
+            "compute_stage_ms": 6.662168674698796,
+            "serial_stk_host_ms": 18.287884756887863,
+            "serial_scaled_host_ms": 17.93923423271141,
+            "pipeline_throughput_ms": 8.716263104411288,
+            "serial_within_16p6ms": false,
+            "pipeline_within_16p6ms": true
+          },
+          "60pct": {
+            "compute_stage_ms": 5.5518072289156635,
+            "serial_stk_host_ms": 17.17752331110473,
+            "serial_scaled_host_ms": 16.82887278692828,
+            "pipeline_throughput_ms": 8.716263104411288,
+            "serial_within_16p6ms": false,
+            "pipeline_within_16p6ms": true
+          },
+          "65pct": {
+            "compute_stage_ms": 5.124745134383688,
+            "serial_stk_host_ms": 16.750461216572752,
+            "serial_scaled_host_ms": 16.401810692396303,
+            "pipeline_throughput_ms": 8.716263104411288,
+            "serial_within_16p6ms": false,
+            "pipeline_within_16p6ms": true
+          },
+          "70pct": {
+            "compute_stage_ms": 4.758691910499139,
+            "serial_stk_host_ms": 16.384407992688203,
+            "serial_scaled_host_ms": 16.035757468511754,
+            "pipeline_throughput_ms": 8.716263104411288,
+            "serial_within_16p6ms": true,
+            "pipeline_within_16p6ms": true
+          },
+          "75pct": {
+            "compute_stage_ms": 4.441445783132529,
+            "serial_stk_host_ms": 16.067161865321594,
+            "serial_scaled_host_ms": 15.718511341145144,
+            "pipeline_throughput_ms": 8.716263104411288,
+            "serial_within_16p6ms": true,
+            "pipeline_within_16p6ms": true
+          },
+          "80pct": {
+            "compute_stage_ms": 4.163855421686748,
+            "serial_stk_host_ms": 15.789571503875813,
+            "serial_scaled_host_ms": 15.440920979699362,
+            "pipeline_throughput_ms": 8.716263104411288,
+            "serial_within_16p6ms": true,
+            "pipeline_within_16p6ms": true
+          },
+          "85pct": {
+            "compute_stage_ms": 3.918922749822821,
+            "serial_stk_host_ms": 15.544638832011886,
+            "serial_scaled_host_ms": 15.195988307835435,
+            "pipeline_throughput_ms": 8.716263104411288,
+            "serial_within_16p6ms": true,
+            "pipeline_within_16p6ms": true
+          },
+          "100pct": {
+            "compute_stage_ms": 3.331084337349398,
+            "serial_stk_host_ms": 14.956800419538464,
+            "serial_scaled_host_ms": 14.608149895362011,
+            "pipeline_throughput_ms": 8.716263104411288,
+            "serial_within_16p6ms": true,
+            "pipeline_within_16p6ms": true
+          }
+        }
+      }
+    }
+  },
+  "design_targets": {
+    "resolution": "3840x2304 full grid / 3840x2160 presentation crop at 60 fps",
+    "frame_budget_ms": 16.666666666666668,
+    "dense_500k_compute_stage_target_ms": 4.5,
+    "dense_500k_min_p150_util_for_4p5ms_pct": 74.02409638554217,
+    "min_serial_util_for_16p6ms_with_stk_host_pct": 66.08047989215908,
+    "gpu_vs_p150": {
+      "P150_blockfp8_vs_RTX5070_fp8_dense_ratio": 2.6893479141352774,
+      "P150_memory_bw_vs_RTX5070_ratio": 0.7619047619047619,
+      "P150_memory_capacity_ratio": 2.6666666666666665,
+      "P150_sram_vs_RTX5070_l2_ratio": 3.75,
+      "p150_max_onchip_bfp8_params_gb": 0.17578125,
+      "rtx5070_4k_raster_ballpark_fps": "41-78 fps in independent 4K game benchmarks (Cyberpunk/Starfield/Dragons Dogma/FFXIV); target 60 fps class"
+    }
+  }
+}

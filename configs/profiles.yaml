@@ -74,3 +74,49 @@ profiles:
     l1_cb_total_kib: 1257.75
     l1_capacity_kib: 1536
     l1_capacity_bytes: 1572864
+
+# Target-design metadata collected 2026-12-27. The 12x9 BlackholeP150 profile
+# above remains the verified cross-profile baseline; Full120 is a design
+# candidate pending a P150-specific L1 budget and ttsim probe.
+targets:
+  BlackholeP150_spec:
+    source: "https://docs.tenstorrent.com/aibs/blackhole/index.html"
+    product: "Blackhole p150a"
+    tensix_cores: 120
+    ai_clock_ghz: 1.35
+    sram_mb: 180
+    memory_type: GDDR6
+    memory_gb: 32
+    memory_bandwidth_gbs: 512
+    blockfp8_tflops: 664
+    pcie: PCIe 5.0 x16
+    tbp_w: 300
+  RTX5070_spec:
+    source: "https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5070-family/"
+    cuda_cores: 6144
+    tensor_cores: 192
+    fp32_tflops: 30.9
+    ai_tops: 988
+    memory_type: GDDR7
+    memory_gb: 12
+    memory_bandwidth_gbs: 672
+    tbp_w: 250
+  BlackholeP150_Full120:
+    design_only: true
+    grid_x: 10
+    grid_y: 12
+    core_w: 192
+    core_h: 96
+    strip_h: 32
+    input_width: 1920
+    input_height: 1152
+    output_width: 3840
+    output_height: 2304
+    display_crop_width: 3840
+    display_crop_height: 2160
+    l1_cb_total_bytes: 1455872
+    l1_cb_total_kib: 1421.75
+    p150_l1_capacity_bytes: 1572864
+    l1_headroom_bytes: 116992
+    required_p150_l1_budget_kib: 1500
+    note: "Uses all 120 Tensix cores at unchanged 1920x1152->3840x2304; exceeds legacy 1,260 KiB cross-profile gate, requires P150-specific validation."

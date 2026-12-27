@@ -244,6 +244,8 @@ fixed runtime budget, 60 frames is the best current tradeoff on both games.
 
 The machine-readable list of titles, URLs and extraction notes is in
 `artifacts/research/frame_optimization_sources.json`.
+The P150 near-RTX 5070-class architecture/performance target derived from
+these results is in `docs/p150_rtx5070_target_design.md`.
 
 * Tenstorrent, *Twenty-and-Ten Things You Can Do with ttsim*:
   https://docs.tenstorrent.com/tt-vscode-toolkit/lessons/ttsim-twenty-and-ten/

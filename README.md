@@ -87,6 +87,7 @@ The optional real-simulator proof pipeline is documented in
 protocol (single-strip and cyclic 64x64/S=2 multi-strip), the five-RISC JIT
 compile checks and L1 profiles on Colima ttsim, and
 `sim/ttsim_render_verify.py` renders SuperTuxKart 1.5 proxy-G-Buffer frames
-through TT-NN on ttsim. Curated images, clips and tt-npe/frame-budget evidence
-are under `artifacts/`.
+through TT-NN on ttsim. The same path was also verified on 180 DiRT Rally 1.1.4
+benchmark frames (see `docs/ttsim_verification.md`). Curated images, clips and
+tt-npe/frame-budget evidence are under `artifacts/`.
 

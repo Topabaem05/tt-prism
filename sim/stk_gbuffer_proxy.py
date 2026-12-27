@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Build 32B/px tt-hyrender input sticks from a SuperTuxKart 1.5 frame trace.
+"""Build 32B/px tt-hyrender input sticks from a captured RGB game frame trace.
 
-This is an explicitly labelled screen-space proxy G-Buffer: the stock STK 1.5
-binary does not expose engine depth/normal buffers, so normals/depth/light/
-material fields are estimated from the 60 FPS source frames. The packed layout
-is byte-identical to the engine contract, which lets the ttsim rendering path
-be stressed with real game motion and lighting while keeping the provenance of
-the proxy fields transparent.
+This is an explicitly labelled screen-space proxy G-Buffer: stock game builds
+that do not expose engine depth/normal buffers are approximated from 60 FPS
+RGB frames. The packed layout is byte-identical to the engine contract, which
+lets the ttsim rendering path be stressed with real game motion and lighting
+while keeping the provenance of the proxy fields transparent. The default
+metadata remains SuperTuxKart 1.5; pass --source-game and --proxy-note for
+another captured game trace.
 """
 
 from __future__ import annotations
@@ -95,6 +96,21 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--height", type=int, default=72)
     parser.add_argument("--manifest", type=pathlib.Path, required=True)
     parser.add_argument("--source-video", type=str, default="")
+    parser.add_argument("--source-game", type=str, default="SuperTuxKart 1.5")
+    parser.add_argument(
+        "--proxy-kind",
+        type=str,
+        default="screen-space normal/depth/light proxy from captured 60 FPS RGB frames",
+    )
+    parser.add_argument(
+        "--proxy-note",
+        type=str,
+        default=(
+            "The captured game does not expose engine G-Buffer targets in this trace. "
+            "These fields are estimated from RGB/edges for end-to-end visual stress testing; "
+            "they are not ground-truth engine depth/normal buffers."
+        ),
+    )
     parser.add_argument("--fps", type=float, default=60.0)
     args = parser.parse_args(argv)
 
@@ -119,7 +135,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         prev_features = features
 
     manifest = {
-        "source_game": "SuperTuxKart 1.5",
+        "source_game": args.source_game,
         "source_frames_dir": str(args.frames_dir),
         "source_video": args.source_video,
         "frame_count": len(frames),
@@ -129,12 +145,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         "output_width": args.width * 2,
         "output_height": args.height * 2,
         "stick_bytes": STICK_BYTES,
-        "proxy_kind": "screen-space normal/depth/light proxy from stock STK 1.5 RGB frames",
-        "proxy_note": (
-            "Stock SuperTuxKart 1.5 does not dump engine G-Buffer targets. "
-            "These fields are estimated from RGB/edges for end-to-end visual stress testing; "
-            "they are not ground-truth engine depth/normal buffers."
-        ),
+        "proxy_kind": args.proxy_kind,
+        "proxy_note": args.proxy_note,
     }
     args.manifest.parent.mkdir(parents=True, exist_ok=True)
     args.manifest.write_text(json.dumps(manifest, indent=2))

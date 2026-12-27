@@ -1,0 +1,14 @@
+Source game: DiRT Rally 1.1.4 macOS port (Feral Interactive, x86_64 under Rosetta)
+Host: Apple M5 Pro, macOS 27.0.1, 1920x1200 main display
+Benchmark configuration: benchmark_capture.xml (from DirtRallyData/example_benchmark.xml with infinite_loop=true)
+Track: uk / hafren_rally_01 / route_2
+Car: 555 livery 17 upgradeLevel 5, 1 car, cycle_camera=true, day/dry
+Launch: DiRT Rally.app -no-feral-options -benchmark <repo>/.cache/dr_trace/benchmark_infinite.xml
+Screen capture: screencapture -x -v -V5 -D1 /tmp/dirt_capture.mov
+Capture: 1920x1200 H.264, 59.94 fps, 5.028333 s, 266 frames (see capture_ffprobe.txt)
+Frame extraction: ffmpeg -ss 0.5 -i /tmp/dirt_capture.mov -t 3.0 -vf fps=60,scale=256:144:flags=lanczos -frames:v 180 .cache/dr_trace/frames60/frame_%04d.png
+Proxy packer: .venv/bin/python sim/stk_gbuffer_proxy.py --frames-dir .cache/dr_trace/frames60 --out-dir .cache/dr_trace/gbuf128 --width 128 --height 72 --manifest .cache/dr_trace/gbuf_manifest.json --source-video .cache/dr_trace/dirt_rally_capture.mov --fps 60 --source-game "DiRT Rally 1.1.4 (Feral macOS port)"
+ttsim render: ./scripts/run_ttsim.sh --render-input-dir .cache/dr_trace/gbuf128 --render-width 128 --render-height 72 --render-max-frames 180 --render-out-dir artifacts/dr_trace_render
+Artifact summarization: .venv/bin/python sim/build_game_render_artifacts.py --report artifacts/dr_trace_render/report.json --frames-dir .cache/dr_trace/frames60 --render-dir artifacts/dr_trace_render --out-dir artifacts/dirt_rally --manifest .cache/dr_trace/gbuf_manifest.json --game "DiRT Rally 1.1.4 (Feral macOS port)" --track "Hafren Rally / route_2" --fps 60 --sample-frames 0,60,120,179 --clip-prefix dirt_rally
+Zero-light gate: ttsim_render_verify.py --zero-light --max-frames 1 (report copied to zero_light_report.json)
+Capture scope note: built-in benchmark gameplay includes cockpit/HUD; proxy G-Buffer is derived from RGB because this stock build does not expose engine depth/normal targets.

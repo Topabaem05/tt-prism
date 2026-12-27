@@ -35,6 +35,10 @@ unchanged; this is the optional simulator proof pipeline.
 * TT-NN bfloat8_b GEMM/SiLU/clamp executed on ttsim for 180 SuperTuxKart 1.5
   proxy-G-Buffer frames (128x72 input -> 256x144 output), producing images,
   diff maps, packed R11G11B10 and FP16 hidden outputs.
+* The same capture -> 32B/px proxy contract -> ttsim TT-NN render pipeline ran
+  on 180 DiRT Rally 1.1.4 frames from a built-in benchmark capture: every frame
+  passed (RGB PCC mean 0.998869, PSNR mean 78.234 dB) and the zero-light gate
+  returned mean luminance 0.
 * Official tt-npe was built from source inside the same Linux x86_64 container,
   and synthetic Halo and frame-I/O workloads were simulated for SimMicro,
   WormholeN150 and BlackholeP150.
@@ -121,6 +125,43 @@ is a functional simulator and is never treated as a real FPS measurement.
   in-engine capture patch is the natural next step for PBR-exact G-Buffer
   validation.
 
+## Cross-game generalization: DiRT Rally 1.1.4
+
+The second-game check used the installed DiRT Rally 1.1.4 macOS port (Feral
+Interactive, x86_64 under Rosetta) and its built-in command-line benchmark
+mode (`-benchmark <xml>`). The capture configuration selected track
+`uk / hafren_rally_01 / route_2`, car `555` livery 17 upgrade level 5, day/dry
+lighting, one car, `cycle_camera=true`, and an infinite benchmark loop while
+recording. The game rendered fullscreen at 1920x1200; macOS `screencapture`
+recorded 5.028 s / 266 H.264 frames at 59.94 fps. A 3-second window was
+extracted at 60 fps into 180 frames, downscaled to 256x144 as the reference
+sequence and 128x72 as the proxy input.
+
+The same screen-space proxy packer (`sim/stk_gbuffer_proxy.py`, now accepting
+`--source-game`/`--proxy-kind`/`--proxy-note`) produced exact 32B/px sticks and
+the same `ttsim` TT-NN bfloat8_b path rendered all 180 output frames. The
+functional simulator wall time was 158.6 s (mean 0.877 s/frame), which is not a
+real FPS measurement.
+
+| Metric | SuperTuxKart 1.5 | DiRT Rally 1.1.4 | Threshold |
+|---|---:|---:|---:|
+| RGB PCC min / mean / max | 0.998823 / 0.998929 / 0.998970 | 0.998728 / 0.998869 / 0.999060 | >= 0.992 |
+| RGB PSNR dB min / mean / max | 78.192 / 78.408 / 79.225 | 77.590 / 78.234 / 78.661 | >= 36.0 |
+| hidden max abs error (mean / max) | 0.002913 / 0.003891 | 0.003047 / 0.004013 | <= 0.005 |
+| output mean luminance min / max | 0.001283 / 0.001467 | 0.001284 / 0.001551 | normal-light smoke |
+| zero-light mean luminance | 0.000000 | 0.000000 | <= 1e-4 |
+| frames passed | 180 / 180 | 180 / 180 | every frame |
+
+The DiRT Rally capture includes cockpit/HUD overlays, different contrast and
+motion statistics, and a different engine/rendering path from SuperTuxKart.
+This shows the G-Buffer stick contract, proxy packer and ttsim TT-NN render
+path are game-agnostic once RGB frames can be captured; no game-specific
+kernel or runtime branch is required for this proxy-replay stage. The output is
+still the fixed reference network's output (not a reconstruction of the source
+RGB), and the game does not expose engine depth/normal buffers in this trace.
+Real production use still needs per-engine G-Buffer capture instrumentation
+and wiring of the full production BRISC/NRISC/TRISC pipeline.
+
 ## tt-npe communication and frame budget
 
 The synthetic tt-npe Halo workload models the cyclic multi-strip schedule
@@ -203,5 +244,14 @@ profiles. Compute budget numbers use an explicit 0.5M-MAC/px dense model and
 * artifacts/stk15/contact_sheet.png - STK / ttsim / Golden / amplified diff.
 * artifacts/stk15/stk15_lighthouse_gt_vs_ttsim_60fps.mp4 and
   artifacts/stk15/stk15_lighthouse_gt_ttsim_diff_60fps.mp4 - 60 FPS comparison clips.
+* artifacts/dirt_rally/ttsim_render_summary.json and
+  ttsim_render_report_180_frames.json - DiRT Rally 1.1.4 180-frame render metrics.
+* artifacts/dirt_rally/contact_sheet.png and
+  dirt_rally_gt_vs_ttsim_60fps.mp4 /
+  dirt_rally_gt_ttsim_diff_60fps.mp4 - DiRT Rally source / ttsim / Golden
+  comparison imagery and 60 FPS clips.
+* artifacts/dirt_rally/zero_light_report.json - DiRT Rally zero-light gate.
+* artifacts/dirt_rally/trace_manifest.json and capture_ffprobe.txt -
+  benchmark provenance and 1920x1200 59.94 fps capture metadata.
 * artifacts/perf/ttnpe_results.json - raw tt-npe Halo and I/O stats.
 * artifacts/perf/frame_budget.md and frame_budget.json - budget table and details.

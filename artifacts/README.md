@@ -22,6 +22,13 @@ The input is a screen-space proxy G-Buffer because the stock STK 1.5 release
 does not expose engine depth/normal buffers; this limitation is recorded in
 the trace manifest and docs/ttsim_verification.md.
 
+The dirt_rally directory contains the second-game generalization check on
+DiRT Rally 1.1.4: built-in benchmark capture provenance, 180-frame ttsim
+render summary/report, zero-light report, contact sheet, four source/ttsim/
+golden/diff sample PNGs and 60 FPS comparison MP4s. The capture includes the
+cockpit/HUD and uses the same screen-space proxy contract; it is not an
+engine depth/normal G-Buffer.
+
 The perf directory contains official tt-npe synthetic workload results for the
 cyclic multi-strip Halo traffic and frame I/O, plus the derived frame-time
 budget. Burst-window DRAM utilization can exceed 100%;

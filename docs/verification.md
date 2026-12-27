@@ -65,6 +65,11 @@ G2 also checks that the C++ and Python BFP8_b packers produce byte-identical
 * Real ttsim TT-NN bfloat8_b rendering of 180 SuperTuxKart 1.5 proxy-G-Buffer
   frames passed every frame: RGB PCC mean 0.998929 (min 0.998823), PSNR mean
   78.408 dB (min 78.192), zero-light mean luminance 0.000000e+00.
+* Cross-game check: 180 DiRT Rally 1.1.4 built-in-benchmark frames (Hafren
+  Rally route_2, 1920x1200 capture downscaled to 128x72 proxy input) rendered
+  through the same ttsim TT-NN bfloat8_b path; all 180 passed with RGB PCC
+  mean 0.998869 (min 0.998728), PSNR mean 78.234 dB (min 77.590), hidden max
+  abs error 0.004013, and zero-light mean luminance 0.
 
 ## Hardware/simulator boundary
 
@@ -72,8 +77,8 @@ The portable G0/G1/G2 gates still exercise the reference architectural model.
 The separate real ttsim follow-up compiled the five RISC kernels with the
 TT-Metal RISC-V toolchain, executed the Halo NoC/semaphore protocol on 4x4
 cores for 100 frames (single-strip and cyclic 2-strip/64x64), allocated the
-full 1,257.75 KiB CB map, and rendered 180 SuperTuxKart 1.5 proxy-G-Buffer
-frames through TT-NN bfloat8_b operations.
+full 1,257.75 KiB CB map, and rendered 180 SuperTuxKart 1.5 plus 180 DiRT Rally
+1.1.4 proxy-G-Buffer frames through TT-NN bfloat8_b operations.
 The remaining limits are explicit in `docs/ttsim_verification.md`: the actual
 cyclic probe covers 4x4/S=2 while S=3/S=4 are verified in the bit-exact model,
 the full production BRISC-to-TRISC frame pipeline is not yet wired end to end,

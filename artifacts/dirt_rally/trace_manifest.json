@@ -1,0 +1,16 @@
+{
+  "source_game": "DiRT Rally 1.1.4 (Feral macOS port)",
+  "source_frames_dir": ".cache/dr_trace/frames60",
+  "source_video": ".cache/dr_trace/dirt_rally_capture.mov",
+  "frame_count": 180,
+  "fps": 60.0,
+  "input_width": 128,
+  "input_height": 72,
+  "output_width": 256,
+  "output_height": 144,
+  "stick_bytes": 32,
+  "proxy_kind": "screen-space normal/depth/light proxy from DiRT Rally benchmark RGB frames",
+  "proxy_note": "Stock DiRT Rally 1.1.4 macOS port does not dump engine G-Buffer targets. These fields are estimated from RGB/edges of the built-in benchmark capture for end-to-end visual stress testing; they are not ground-truth engine depth/normal buffers.",
+  "render_report": "dirt_rally/ttsim_render_report_180_frames.json",
+  "render_summary": "ttsim_render_summary.json"
+}

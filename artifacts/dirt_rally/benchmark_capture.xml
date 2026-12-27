@@ -1,0 +1,33 @@
+<?xml version="1.0" standalone="yes" ?>
+<!-- Example benchmark mode control file
+
+  Enable by adding -benchmark <benchmark_filename.xml> to the command line parameters
+
+  Specify car livery and track list as shown below (up to 10 tracks, 8 cars per track):
+  
+  For a list of track and car names, browse to the GRID 2 installation directory and look at the folder names within the 'tracks' and 'cars' folders
+  
+  <track country="cities" name="chicago" route="route_0">
+    <car name="z28" livery="user" />
+  </track>
+  <track country="cities" name="miami" route="route_0">
+    <car name="mac" livery="user" upgradeLevel="0"/>
+    <car name="z28" livery="user" upgradeLevel="2"/>
+  </track>
+  
+  Options: 
+    skipreplays: Don't benchmark the after race replay
+    outputfilename: Prefix for the benchmark results file, saved in Documents\My Games\GRID Autosport\benchmarks
+    hardwaresettings: Use this file for the hardware settings during the benchmark
+	lighting: day, day_alt, night, night_alt
+	weather: dry, wet, heavy_snow, heavy_rain
+	infinite_loop: true,false - Will be overridden by the ingame setting if NOT run from the commandline
+ 
+  Note that there may be some variation in results when using more than 1 car
+    
+-->
+<config outputfilename="DiRT_Benchmark" hardwaresettings="hardware_settings_config.xml" cycle_camera="true" infinite_loop="true" >
+  <track country="uk" name="hafren_rally_01" route="route_2" lighting="day" weather="dry" laps="1" number_cars="1" >
+    <car name="555" livery="17" grid="0" upgradeLevel="5" />
+  </track>
+</config>

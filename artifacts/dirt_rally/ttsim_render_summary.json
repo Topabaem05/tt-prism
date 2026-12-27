@@ -1,0 +1,55 @@
+{
+  "source_game": "DiRT Rally 1.1.4 (Feral macOS port)",
+  "track": "Hafren Rally / route_2",
+  "frames": 180,
+  "fps": 60.0,
+  "input_resolution": [
+    128,
+    72
+  ],
+  "output_resolution": [
+    256,
+    144
+  ],
+  "backend": "ttsim / TT-NN 0.85.0 / Blackhole",
+  "dtype": "bfloat8_b",
+  "rgb_pcc": {
+    "min": 0.9987282202832559,
+    "mean": 0.9988693058033115,
+    "max": 0.9990601264819807
+  },
+  "rgb_psnr_db": {
+    "min": 77.59015098587022,
+    "mean": 78.23420661429562,
+    "max": 78.6609632420525
+  },
+  "rgb_max_abs": {
+    "min": 0.0012850826606154442,
+    "mean": 0.0016421678715333756,
+    "max": 0.002155601978302002
+  },
+  "hidden_pcc": {
+    "min": 0.9987896602567735,
+    "mean": 0.9989227024077593,
+    "max": 0.9990645955495744
+  },
+  "hidden_max_abs": {
+    "max": 0.004013266414403915,
+    "mean": 0.003047363585533781
+  },
+  "output_mean_luminance": {
+    "min": 0.0012835568049922585,
+    "max": 0.0015511444071307778
+  },
+  "ttsim_total_wall_seconds": 158.62049845099682,
+  "ttsim_frame_wall_seconds": {
+    "median": 0.825881348006078,
+    "mean": 0.8769775414507118
+  },
+  "pass_thresholds": {
+    "pcc_min": 0.992,
+    "psnr_db_min": 36.0,
+    "hidden_max_abs": 0.005
+  },
+  "proxy_note": "Input is a screen-space proxy G-Buffer derived from captured RGB gameplay frames; the game build does not expose engine depth/normal targets in this trace."
+}

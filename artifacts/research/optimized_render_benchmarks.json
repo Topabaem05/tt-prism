@@ -368,6 +368,14 @@
             9
           ]
         }
+      },
+      "weights_in_l1_warm": {
+        "frames": 10,
+        "total_wall_seconds": 4.222883003996685,
+        "mean_frame_seconds": 0.3906774877017597,
+        "pcc_mean": 0.999008034461317,
+        "psnr_mean_db": 79.96774714115375,
+        "hidden_max": 0.0024735592305660248
       }
     },
     "zero_light_final": {
@@ -389,6 +397,17 @@
       "projection_min": -0.2578125,
       "projection_max": 0.47265625,
       "conv_taps": 9
+    },
+    "weights_l1_microbenchmark": {
+      "k160_matmul_dram_seconds": [
+        0.1305,
+        0.1267
+      ],
+      "k160_matmul_l1_weight_seconds": [
+        0.1276,
+        0.1255
+      ],
+      "note": "Weights moved from DRAM to ttnn.L1_MEMORY_CONFIG; ~2% microbenchmark gain and identical output."
     }
   },
   "dirt_rally": {

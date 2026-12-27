@@ -76,6 +76,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     hidden_max = [f["hidden_max_abs"] for f in frames]
     mean_lum = [f["output_mean_luminance"] for f in frames]
     frame_wall = [f["ttsim_frame_wall_seconds"] for f in frames]
+    source_indices = [int(f.get("source_frame_index", f["frame"])) for f in frames]
     summary = {
         "source_game": args.game,
         "track": args.track,
@@ -103,6 +104,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             "mean": float(sum(frame_wall) / len(frame_wall)),
         },
         "pass_thresholds": {"pcc_min": 0.992, "psnr_db_min": 36.0, "hidden_max_abs": 0.005},
+        "sampling": report.get("sampling"),
         "proxy_note": (
             "Input is a screen-space proxy G-Buffer derived from captured RGB gameplay frames; "
             "the game build does not expose engine depth/normal targets in this trace."
@@ -120,6 +122,8 @@ def main(argv: Optional[list[str]] = None) -> int:
     source_files = sorted(args.frames_dir.glob("frame_*.png"))
     if len(source_files) < n:
         raise ValueError(f"source frame count {len(source_files)} < report frame count {n}")
+    if any(index < 0 or index >= len(source_files) for index in source_indices):
+        raise ValueError("report source_frame_index is outside the source frame sequence")
     requested = [int(x.strip()) for x in args.sample_frames.split(",") if x.strip()]
     samples: list[int] = []
     for index in requested:
@@ -131,7 +135,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         stem = f"frame_{index:04d}"
         for suffix in (".golden.png", ".ttsim.png", ".side_by_side.png", ".diff.png"):
             shutil.copyfile(args.render_dir / f"{stem}{suffix}", out / f"{stem}{suffix}")
-        shutil.copyfile(source_files[index], out / f"{stem}.source.png")
+        shutil.copyfile(source_files[source_indices[index]], out / f"{stem}.source.png")
 
     font = _font(13)
     header_h = 34
@@ -150,7 +154,7 @@ def main(argv: Optional[list[str]] = None) -> int:
             font,
         )
         sources = (
-            source_files[index],
+            source_files[source_indices[index]],
             args.render_dir / f"frame_{index:04d}.ttsim.png",
             args.render_dir / f"frame_{index:04d}.golden.png",
             args.render_dir / f"frame_{index:04d}.diff.png",
@@ -169,7 +173,9 @@ def main(argv: Optional[list[str]] = None) -> int:
         side_dir.mkdir()
         tri_dir.mkdir()
         for index in range(n):
-            gt = Image.open(source_files[index]).convert("RGB").resize((256, 144), Image.Resampling.LANCZOS)
+            gt = Image.open(source_files[source_indices[index]]).convert("RGB").resize(
+                (256, 144), Image.Resampling.LANCZOS
+            )
             tt = Image.open(args.render_dir / f"frame_{index:04d}.ttsim.png").convert("RGB")
             diff = Image.open(args.render_dir / f"frame_{index:04d}.diff.png").convert("RGB")
             side = Image.new("RGB", (512, 144))

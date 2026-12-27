@@ -13,10 +13,14 @@ import argparse
 import glob
 import json
 import pathlib
+import sys
 from typing import Optional
 
 import numpy as np
 from PIL import Image
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from frame_sampling import burst_indices  # noqa: E402
 
 
 GAMES = {
@@ -53,16 +57,6 @@ def features(paths: list[str]) -> np.ndarray:
         ])
         prev = lum
     return np.asarray(rows, dtype=np.float32)
-
-
-def burst_indices(n: int, segments: int, burst_len: int) -> list[int]:
-    indices: list[int] = []
-    for segment in range(segments):
-        center = (segment + 0.5) * n / segments
-        start = int(round(center - burst_len / 2.0))
-        start = max(0, min(n - burst_len, start))
-        indices.extend(range(start, start + burst_len))
-    return sorted(set(indices))
 
 
 def feature_coverage(n: int, k: int, feats: np.ndarray) -> list[int]:

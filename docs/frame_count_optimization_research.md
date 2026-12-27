@@ -118,6 +118,13 @@ observed worst hidden frame, keep the full 180-frame audit as a periodic run.
    checks or when the hidden-max/PCC margin is close to the threshold. This
    retains exact worst-frame locations and full 60 fps comparison video.
 
+This policy is now implemented in `sim/frame_sampling.py` and exposed as
+`ttsim_render_verify.py --sampling burst --burst-segments 3 --burst-length 20`
+plus `run_ttsim.sh --render-only`. A real 60-frame STK run selected source
+indices 20-39, 80-99 and 140-159 and took 62.1 s of `ttsim` wall time in the
+current host load (vs 141.3 s for the earlier 180-frame run), with PCC mean
+0.998932 and PSNR mean 78.391 dB-matching the exact-subset prediction.
+
 The order should follow variance, not a fixed frame count: compare the running
 mean/worst error and stop once the configured CI or margin is stable. For a
 fixed runtime budget, 60 frames is the best current tradeoff on both games.

@@ -79,6 +79,16 @@ if(BUILD_TESTING)
             COMMAND "${HYRENDER_MODEL_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/sim/multistrip_halo_model.py" --frames 100
             WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
     endif()
+
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/sim_gates/test_frame_sampling.py" AND Python3_Interpreter_FOUND)
+        set(HYRENDER_SAMPLING_PYTHON "${Python3_EXECUTABLE}")
+        if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.venv/bin/python")
+            set(HYRENDER_SAMPLING_PYTHON "${CMAKE_CURRENT_SOURCE_DIR}/.venv/bin/python")
+        endif()
+        add_test(NAME gate_frame_sampling
+            COMMAND "${HYRENDER_SAMPLING_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/tests/sim_gates/test_frame_sampling.py"
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+    endif()
 endif()
 
 install(TARGETS hyrender hyrender_cli hyrender_pack_weights

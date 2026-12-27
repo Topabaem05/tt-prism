@@ -8,6 +8,9 @@
 # Render a replay frame directory with TT-NN on ttsim:
 #   ./scripts/run_ttsim.sh --render-input-dir .cache/stk_trace/gbuf128 \
 #     --render-width 128 --render-height 72 --render-max-frames 6
+# Render only (skip Halo/JIT probes) with the 60-frame burst policy:
+#   ./scripts/run_ttsim.sh --render-only --render-input-dir DIR \
+#     --render-sampling burst --render-burst-segments 3 --render-burst-length 20
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -22,6 +25,11 @@ render_max_frames=0
 render_width=128
 render_height=72
 render_out_dir="artifacts/ttsim_render"
+render_only=0
+render_sampling="all"
+render_frame_count=0
+render_burst_segments=3
+render_burst_length=20
 weights_rel="sim/reference_weights.bfp8"
 
 while [[ $# -gt 0 ]]; do
@@ -33,21 +41,36 @@ while [[ $# -gt 0 ]]; do
         --render-width) render_width="$2"; shift 2 ;;
         --render-height) render_height="$2"; shift 2 ;;
         --render-out-dir) render_out_dir="$2"; shift 2 ;;
+        --render-only) render_only=1; shift ;;
+        --render-sampling) render_sampling="$2"; shift 2 ;;
+        --render-frame-count) render_frame_count="$2"; shift 2 ;;
+        --render-burst-segments) render_burst_segments="$2"; shift 2 ;;
+        --render-burst-length) render_burst_length="$2"; shift 2 ;;
         --weights) weights_rel="$2"; shift 2 ;;
-        --help|-h) sed -n '2,12p' "$0"; exit 0 ;;
+        --help|-h) sed -n '2,13p' "$0"; exit 0 ;;
         *) echo "unknown argument: $1" >&2; exit 2 ;;
     esac
 done
 
 for numeric_value in \
     "${halo_frames}" "${halo_multistrip_frames}" "${render_max_frames}" \
-    "${render_width}" "${render_height}"
+    "${render_width}" "${render_height}" "${render_frame_count}" \
+    "${render_burst_segments}" "${render_burst_length}"
 do
     if [[ ! "${numeric_value}" =~ ^[0-9]+$ ]]; then
         echo "numeric argument expected, got: ${numeric_value}" >&2
         exit 2
     fi
 done
+
+case "${render_sampling}" in
+    all|uniform|burst) ;;
+    *) echo "invalid --render-sampling: ${render_sampling}" >&2; exit 2 ;;
+esac
+if [[ "${render_only}" -eq 1 && -z "${render_input_dir}" ]]; then
+    echo "--render-only requires --render-input-dir" >&2
+    exit 2
+fi
 
 docker_cmd=(docker)
 if [[ -n "${docker_context}" ]]; then
@@ -110,10 +133,10 @@ if [[ -n "${render_input_dir}" ]]; then
     input_rel="${render_input_dir#${repo_root}/}"
     out_rel="${render_out_dir#${repo_root}/}"
     weights_abs="/workspace/${weights_rel#${repo_root}/}"
-    render_block="python3 -u /workspace/sim/ttsim_render_verify.py --input-dir /workspace/${input_rel} --max-frames ${render_max_frames} --width ${render_width} --height ${render_height} --weights ${weights_abs} --out-dir /workspace/${out_rel}"
+    render_block="python3 -u /workspace/sim/ttsim_render_verify.py --input-dir /workspace/${input_rel} --max-frames ${render_max_frames} --sampling ${render_sampling} --frame-count ${render_frame_count} --burst-segments ${render_burst_segments} --burst-length ${render_burst_length} --width ${render_width} --height ${render_height} --weights ${weights_abs} --out-dir /workspace/${out_rel}"
 fi
 
-container_script='set -e
+probe_block='set -e
 P=/usr/local/lib/python3.12/dist-packages/ttnn
 build_tool() {
     local src="$1" out="$2"
@@ -139,7 +162,12 @@ timeout 300 /workspace/build/ttsim_halo_verify --frames '"${halo_multistrip_fram
 timeout 120 /workspace/build/ttsim_halo_verify --frames 1 --core-h 64 --max-l1-profile --kernel /workspace/kernels/dataflow/ttsim_halo_probe.cpp --json-out /workspace/artifacts/ttsim/l1_max_profile.json
 timeout 120 /workspace/build/ttsim_compute_compile --kernel /workspace/kernels/compute/trisc_neural_shade_sr.cpp
 timeout 120 /workspace/build/ttsim_brisc_compile --kernel /workspace/kernels/dataflow/brisc_ingress_egress.cpp
-'"${render_block}"
+'
+if [[ "${render_only}" -eq 1 ]]; then
+    probe_block='set -e
+'
+fi
+container_script="${probe_block}${render_block}"
 
 "${docker_cmd[@]}" run --rm --platform linux/amd64 \
     -v "${repo_root}:/workspace" \

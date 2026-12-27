@@ -28,6 +28,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from golden_py import golden_ref as golden  # noqa: E402
+from frame_sampling import selected_files  # noqa: E402
 
 
 def _weight_matrix(weights: np.ndarray, kind: str, tap: int = 0) -> np.ndarray:
@@ -156,15 +157,28 @@ def _write_png(path: pathlib.Path, rgb: np.ndarray) -> None:
 
 def _load_inputs(input_path: Optional[pathlib.Path],
                  input_dir: Optional[pathlib.Path],
-                 max_frames: int) -> list[pathlib.Path]:
+                 max_frames: int,
+                 sampling: str,
+                 frame_count: int,
+                 burst_segments: int,
+                 burst_length: int) -> tuple[list[pathlib.Path], dict]:
     if input_path is not None:
-        return [input_path]
+        files, metadata = selected_files(
+            [input_path], mode="all", sample_count=1,
+            burst_segments=1, burst_length=1,
+        )
+        metadata["requested_mode"] = sampling
+        return files, metadata
     if input_dir is None:
         raise ValueError("pass --input FILE or --input-dir DIR")
     files = sorted(input_dir.glob("frame_*.bin"))
     if not files:
         raise ValueError(f"no frame_*.bin found in {input_dir}")
-    return files[:max_frames] if max_frames > 0 else files
+    return selected_files(
+        files, mode=sampling, max_frames=max_frames,
+        sample_count=frame_count, burst_segments=burst_segments,
+        burst_length=burst_length,
+    )
 
 
 def run(args: argparse.Namespace) -> int:
@@ -172,7 +186,15 @@ def run(args: argparse.Namespace) -> int:
 
     if args.width <= 0 or args.height <= 0 or (args.width * args.height) % 32 != 0:
         raise ValueError("width*height must be a positive multiple of 32")
-    input_files = _load_inputs(args.input, args.input_dir, args.max_frames)
+    input_files, sampling = _load_inputs(
+        args.input, args.input_dir, args.max_frames,
+        args.sampling, args.frame_count, args.burst_segments, args.burst_length,
+    )
+    print(
+        f"frame selection: mode={sampling['mode']} "
+        f"selected={sampling['selected_frame_count']}/{sampling['source_frame_count']}",
+        flush=True,
+    )
     packed_weights = args.weights.read_bytes()
     expected_weight_bytes = 3 * golden.kTileBytes
     if len(packed_weights) != expected_weight_bytes:
@@ -236,6 +258,7 @@ def run(args: argparse.Namespace) -> int:
 
             report = {
                 "frame": index,
+                "source_frame_index": sampling["indices"][index],
                 "input": str(path),
                 "rgb_pcc": pcc,
                 "rgb_psnr_db": psnr_db,
@@ -286,6 +309,7 @@ def run(args: argparse.Namespace) -> int:
         "output_width": args.width * 2,
         "output_height": args.height * 2,
         "input_files": [str(p) for p in input_files],
+        "sampling": sampling,
         "frames": frame_reports,
         "zero_light": bool(args.zero_light),
         "ttsim_total_wall_seconds": time.perf_counter() - t0,
@@ -301,6 +325,13 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--input", type=pathlib.Path)
     parser.add_argument("--input-dir", type=pathlib.Path)
     parser.add_argument("--max-frames", type=int, default=0)
+    parser.add_argument("--sampling", choices=("all", "uniform", "burst"), default="all")
+    parser.add_argument("--frame-count", type=int, default=0,
+                        help="number of frames for --sampling uniform; 0 means all selected source frames")
+    parser.add_argument("--burst-segments", type=int, default=3,
+                        help="number of evenly spaced temporal bursts for --sampling burst")
+    parser.add_argument("--burst-length", type=int, default=20,
+                        help="contiguous frames per burst for --sampling burst")
     parser.add_argument("--width", type=int, required=True)
     parser.add_argument("--height", type=int, required=True)
     parser.add_argument("--weights", type=pathlib.Path, required=True)

@@ -54,6 +54,11 @@ available:
     ./scripts/run_ttsim.sh --render-input-dir .cache/stk_trace/gbuf128 \
       --render-width 128 --render-height 72 --render-max-frames 180 \
       --render-out-dir artifacts/ttsim_render
+    # 60-frame burst regression without rerunning Halo/JIT probes:
+    ./scripts/run_ttsim.sh --render-only \
+      --render-input-dir .cache/stk_trace/gbuf128 \
+      --render-sampling burst --render-burst-segments 3 --render-burst-length 20 \
+      --render-width 128 --render-height 72 --render-out-dir .cache/bench/stk60
 
 The run_ttsim.sh script checks or builds the derived image, downloads the
 official tt-metalium-dev/examples 0.85.0 packages needed for host headers, and

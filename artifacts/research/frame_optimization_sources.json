@@ -1,0 +1,81 @@
+{
+  "research_date": "2026-12-27",
+  "sources": [
+    {
+      "title": "Twenty-and-Ten Things You Can Do with ttsim",
+      "publisher": "Tenstorrent Lessons",
+      "url": "https://docs.tenstorrent.com/tt-vscode-toolkit/lessons/ttsim-twenty-and-ten/",
+      "takeaway": "ttsim is a bit-exact functional simulator; hardware cycle/performance counter values are intentionally divergent, fast dispatch can be slower and nondeterministic under simulation, and real-time FPS cannot be inferred from ttsim."
+    },
+    {
+      "title": "TT-NN Introduction: Just-In-Time Compilation and Caching / Metal Trace",
+      "publisher": "Tenstorrent TT-NN documentation",
+      "url": "https://docs.tenstorrent.com/tt-metal/latest/ttnn/ttnn/tutorials/tutorials/ttnn_intro.html",
+      "takeaway": "First execution compiles kernels; later executions use cached kernels keyed by shapes, op types, dtypes and layouts. Metal Trace can record and replay an op sequence to remove Python overhead."
+    },
+    {
+      "title": "Profiling TT-NN Operations",
+      "publisher": "Tenstorrent TT-NN documentation",
+      "url": "https://docs.tenstorrent.com/tt-metal/latest/ttnn/ttnn/profiling_ttnn_operations.html",
+      "takeaway": "Warm the program cache before timing; profiler reports host duration, firmware/kernel duration and hardware perf counter groups. Use hardware counters on silicon, not ttsim."
+    },
+    {
+      "title": "ttnn.matmul",
+      "publisher": "Tenstorrent TT-NN documentation",
+      "url": "https://docs.tenstorrent.com/tt-metal/latest/ttnn/ttnn/api/ttnn.matmul.html",
+      "takeaway": "Matmul supports fused activation, program_config, compute kernel config, core grid and sharded inputs/outputs."
+    },
+    {
+      "title": "ttnn.MatmulMultiCoreReuseMultiCastProgramConfig",
+      "publisher": "Tenstorrent TT-NN documentation",
+      "url": "https://docs.tenstorrent.com/tt-metal/latest/ttnn/ttnn/api/ttnn.MatmulMultiCoreReuseMultiCastProgramConfig.html",
+      "takeaway": "Controls compute core grid, block/sub-block tile sizes, multicast transpose, fused activation and fuse_batch."
+    },
+    {
+      "title": "ttnn.synchronize_device",
+      "publisher": "Tenstorrent TT-NN documentation",
+      "url": "https://docs.tenstorrent.com/tt-metal/latest/ttnn/ttnn/api/ttnn.synchronize_device.html",
+      "takeaway": "TT-NN queues operations asynchronously; synchronize_device waits for completion and is required before wall-clock timing."
+    },
+    {
+      "title": "Recommendation ITU-T P.1203: Parametric bitstream-based quality assessment",
+      "publisher": "ITU-T",
+      "url": "https://www.itu.int/epublications/publication/itu-t-p-1203-2017-10-parametric-bitstream-based-quality-assessment-of-progressive-download-and-adaptive-audiovisual-streaming-services-over-reliable-t",
+      "takeaway": "Defines a 1-second output sampling interval and 20-second measurement window for 10-second sequences, illustrating time-grid sampling for video quality."
+    },
+    {
+      "title": "GStreamer VMAF element documentation (subsample property)",
+      "publisher": "GStreamer",
+      "url": "https://gstreamer.freedesktop.org/documentation/vmaf/index.html",
+      "takeaway": "VMAF can compute quality on every Nth frame via subsample, while motion scores are computed for every frame; temporal features need denser sampling."
+    },
+    {
+      "title": "Neighbourhood Representative Sampling for Efficient End-to-end Video Quality Assessment",
+      "authors": "Haoning Wu et al.",
+      "year": 2022,
+      "url": "https://arxiv.org/abs/2210.05357",
+      "takeaway": "Uses uniform temporal segment partition and continuous raw mini-clips; plain isolated uniform frames can miss inter-frame quality variations."
+    },
+    {
+      "title": "Modular Blind Video Quality Assessment",
+      "authors": "Wen Wen et al.",
+      "year": 2024,
+      "url": "https://openaccess.thecvf.com/content/CVPR2024/papers/Wen_Modular_Blind_Video_Quality_Assessment_CVPR_2024_paper.pdf",
+      "takeaway": "Uniform sparse key-frame sampling is an established efficient VQA baseline."
+    },
+    {
+      "title": "KFS-Bench: Comprehensive Evaluation of Key Frame Sampling in Long Video Understanding",
+      "authors": "Zongyao Li et al.",
+      "year": 2026,
+      "url": "https://openaccess.thecvf.com/content/WACV2026/papers/Li_KFS-Bench_Comprehensive_Evaluation_of_Key_Frame_Sampling_in_Long_Video_WACV_2026_paper.pdf",
+      "takeaway": "Scene coverage and sampling balance are key factors in key-frame sampling quality."
+    },
+    {
+      "title": "Video quality assessment accounting for temporal visual masking of local flicker",
+      "authors": "Lark Kwon Choi et al.",
+      "year": 2018,
+      "url": "http://www.live.ece.utexas.edu/publications/2018/LarkKwonChoi_SPIC_2018_Video_quality_assessment_accounting_for_temporal_visual_masking_of_local_flicker.pdf",
+      "takeaway": "Temporal subsampling can reduce flicker-sensitive VQA accuracy; dense contiguous frames matter for temporal artifacts."
+    }
+  ]
+}

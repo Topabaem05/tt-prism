@@ -255,3 +255,6 @@ profiles. Compute budget numbers use an explicit 0.5M-MAC/px dense model and
   benchmark provenance and 1920x1200 59.94 fps capture metadata.
 * artifacts/perf/ttnpe_results.json - raw tt-npe Halo and I/O stats.
 * artifacts/perf/frame_budget.md and frame_budget.json - budget table and details.
+* artifacts/research/frame_sampling_analysis.json and
+  frame_optimization_sources.json - frame-count subset analysis and collected
+  optimization references (see docs/frame_count_optimization_research.md).

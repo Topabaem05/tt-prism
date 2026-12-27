@@ -34,3 +34,9 @@ cyclic multi-strip Halo traffic and frame I/O, plus the derived frame-time
 budget. Burst-window DRAM utilization can exceed 100%;
 the 16.6 ms-normalized utilization and the stated TFLOP/s assumptions should be
 used when reading the budget table.
+
+The research directory contains `frame_sampling_analysis.json` (exact subset
+analysis over the 180-frame STK and DiRT reports: uniform, feature-coverage and
+contiguous-burst layouts) and `frame_optimization_sources.json` (collected
+Tenstorrent/VQA references). See `docs/frame_count_optimization_research.md`
+for the resulting 60-frame recommendation and throughput optimization plan.

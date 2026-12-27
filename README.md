@@ -91,3 +91,9 @@ through TT-NN on ttsim. The same path was also verified on 180 DiRT Rally 1.1.4
 benchmark frames (see `docs/ttsim_verification.md`). Curated images, clips and
 tt-npe/frame-budget evidence are under `artifacts/`.
 
+`docs/frame_count_optimization_research.md` records the collected frame-count
+and throughput research: a 60-frame contiguous-burst validation policy (67%
+less simulator time with <=0.02 dB mean PSNR bias in the two-game subset study)
+and a TT-NN graph/dispatch optimization plan. Local data and sources are under
+`artifacts/research/`.
+

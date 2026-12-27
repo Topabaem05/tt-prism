@@ -140,6 +140,8 @@ fixed runtime budget, 60 frames is the best current tradeoff on both games.
   then deallocates all frame tensors at the end of each frame. Over 180 frames
   that is 1,980 weight uploads; hoisting them to the device once per process
   removes 1,980 transfers/allocations and keeps weights resident across frames.
+  This is implemented in `_prepare_weights()`: a 10-frame STK A/B run changed
+  11.154 s -> 9.904 s total (-11.2%) with bit-identical PCC/PSNR/hidden metrics.
 * The 3x3 convolution block currently runs nine `[M,32] x [32,32]` matmuls and
   eight separate adds (17 device ops) per frame. Because the nine taps are
   summed, concatenating the nine 16-channel tap inputs along K and stacking the

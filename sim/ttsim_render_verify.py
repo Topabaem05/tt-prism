@@ -71,11 +71,25 @@ def _gate(x: np.ndarray) -> np.ndarray:
     return np.where((lx == 0.0) & (ly == 0.0), np.float32(0.0), gate).astype(np.float32)
 
 
+def _prepare_weights(ttnn, device, packed_weights: bytes, dtype) -> dict[str, object]:
+    """Decode BFP8 weights and upload each static matrix to the device once."""
+
+    weights = golden.unpack_bfp8_b_tiles(packed_weights, golden.kReferenceModelTiles)
+    return {
+        "proj": _to_device(ttnn, _weight_matrix(weights, "proj"), device, dtype),
+        "conv": [
+            _to_device(ttnn, _weight_matrix(weights, "conv", tap), device, dtype)
+            for tap in range(9)
+        ],
+        "head": _to_device(ttnn, _weight_matrix(weights, "head"), device, dtype),
+    }
+
+
 def shade_ttnn(
     ttnn,
     device,
     input_bytes: bytes,
-    packed_weights: bytes,
+    device_weights: dict[str, object],
     width: int,
     height: int,
     dtype,
@@ -83,19 +97,14 @@ def shade_ttnn(
 ) -> tuple[np.ndarray, np.ndarray, dict]:
     """Execute projection/conv/head arithmetic through TT-NN on ttsim."""
 
-    weights = golden.unpack_bfp8_b_tiles(packed_weights, golden.kReferenceModelTiles)
     m = width * height
     x_np = np.empty((m, 32), dtype=np.float32)
     _decode_input(x_np, input_bytes, width, height)
     decoded = x_np[:, :16].reshape(height, width, 16)
 
-    w_proj = _to_device(ttnn, _weight_matrix(weights, "proj"), device, dtype)
-    w_conv = [
-        _to_device(ttnn, _weight_matrix(weights, "conv", tap), device, dtype)
-        for tap in range(9)
-    ]
-    w_head = _to_device(ttnn, _weight_matrix(weights, "head"), device, dtype)
-    retained.extend([w_proj, w_head, *w_conv])
+    w_proj = device_weights["proj"]
+    w_conv = device_weights["conv"]
+    w_head = device_weights["head"]
 
     x_tt = _to_device(ttnn, x_np, device, dtype)
     retained.append(x_tt)
@@ -213,8 +222,11 @@ def run(args: argparse.Namespace) -> int:
     t0 = time.perf_counter()
     device = ttnn.open_device(device_id=0, l1_small_size=32768)
     retained: list = []
+    weight_tensors: list = []
     frame_reports = []
     try:
+        device_weights = _prepare_weights(ttnn, device, packed_weights, dtype)
+        weight_tensors.extend([device_weights["proj"], device_weights["head"], *device_weights["conv"]])
         for index, path in enumerate(input_files):
             input_bytes = bytearray(path.read_bytes())
             if args.zero_light:
@@ -225,7 +237,7 @@ def run(args: argparse.Namespace) -> int:
 
             frame_t0 = time.perf_counter()
             rgb, hidden, detail = shade_ttnn(
-                ttnn, device, input_bytes, packed_weights,
+                ttnn, device, input_bytes, device_weights,
                 args.width, args.height, dtype, retained,
             )
             rgb_words = golden.pack_r11g11b10(rgb).astype(np.uint32)
@@ -294,6 +306,11 @@ def run(args: argparse.Namespace) -> int:
             if hidden_max_abs > hidden_tolerance:
                 raise RuntimeError(f"hidden error {hidden_max_abs} > {hidden_tolerance}")
     finally:
+        for tensor in weight_tensors:
+            try:
+                ttnn.deallocate(tensor)
+            except Exception:
+                pass
         try:
             ttnn.close_device(device)
         except Exception:

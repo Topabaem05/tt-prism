@@ -245,6 +245,7 @@ enum class ExecutionBackend { Reference, TT_Metal };
 RenderProfile profile_sim_micro();
 RenderProfile profile_wormhole_n150();
 RenderProfile profile_blackhole_p150();
+RenderProfile profile_blackhole_p150_full120();
 
 class HyRenderEngine {
 public:
@@ -260,9 +261,14 @@ public:
     void render_frame(std::span<const uint8_t> host_gbuffer_sticks_32b,
                       std::span<uint32_t> host_out_rgb_r11g11b10,
                       std::span<uint16_t> host_out_hidden_fp16);
+    void render_frame_3d(std::span<const uint8_t> host_shade32,
+                         std::span<const uint8_t> host_aux16,
+                         std::span<uint32_t> host_out_rgb_r11g11b10,
+                         std::span<uint16_t> host_out_hidden_fp16);
     [[nodiscard]] size_t total_l1_cb_bytes_per_core() const noexcept;
     [[nodiscard]] const RenderProfile& profile() const noexcept;
     [[nodiscard]] size_t required_input_bytes() const noexcept;
+    [[nodiscard]] size_t required_aux_bytes() const noexcept;
     [[nodiscard]] size_t required_output_words() const noexcept;
     [[nodiscard]] size_t required_hidden_words() const noexcept;
     [[nodiscard]] uint64_t frames_rendered() const noexcept;
@@ -280,6 +286,11 @@ words per input pixel, 16 bytes per input pixel, arranged output-major row by
 row), hidden `width*height*8`
 uint16 words (row-major hidden stick order). Invalid sizes or a render before a
 valid upload throw `std::invalid_argument`/`std::runtime_error`.
+`render_frame_3d` additionally requires `required_aux_bytes() =
+width*height*16` for `MotionAuxStick`; frame 0 seeds history, later frames
+apply motion-warped temporal SR with 0.35 history weight, 2x RGB/1x hidden
+warp, and occlusion/reactive/disocclusion/UI/out-of-bounds history rejection
+(C++ gate `gate_g4_engine_temporal`).
 
 Profiles:
 
@@ -288,6 +299,7 @@ Profiles:
 | SimMicro | 4x4 | 64x64 | 256x256 | 512x512 |
 | WormholeN150 | 8x8 | 160x96 | 1280x768 | 2560x1536 |
 | BlackholeP150 | 12x9 | 160x128 | 1920x1152 | 3840x2304 full (display crop 3840x2160) |
+| BlackholeP150Full120 | 10x12 | 192x96 | 1920x1152 | 3840x2304 full (display crop 3840x2160) |
 
 The legacy Blackhole grid is kept as specified (12x9, 160x128); the display
 crop is metadata for presentation, while the engine and gates use the complete

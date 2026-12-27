@@ -19,10 +19,10 @@ unchanged; this is the optional simulator proof pipeline.
   cover Halo payload writes only; semaphore atomics, barrier messages and the
   64-byte sample-export writes are excluded (the 48-byte sample payload is
   zero-padded to a deterministic 64-byte page).
-  The S=3 probe (4x4, 64x96 cores, 10 frames = 30 strips) completed with 5,760
-  samples, 0 mismatches and 23,880 payload writes. The 192x96 P150 geometry
-  probe completed 2 frames / 3 strips per frame on 4x4 cores with 1,152 samples,
-  0 mismatches, 4,776 payload writes and a dynamic 1,421.75 KiB/core CB layout
+  The S=3 probe (4x4, 64x96 cores, 100 frames = 300 strips) completed with
+  57,600 samples, 0 mismatches and 238,800 payload writes. The 192x96 P150 geometry
+  probe completed 10 frames / 3 strips per frame on 4x4 cores with 5,760 samples,
+  0 mismatches, 23,880 payload writes and a dynamic 1,421.75 KiB/core CB layout
   under a 1,500 KiB budget / 1,536 KiB P150 capacity.
 * The BlackholeP150 maximum CB set (1,287,936 B = 1,257.75 KiB per core) was
   configured with CreateCircularBuffer and executed the 2-strip cyclic probe on
@@ -38,7 +38,10 @@ unchanged; this is the optional simulator proof pipeline.
   source JIT-compiled on all TRISC threads and returned with zero microbatches.
   Thus all five RISC roles are compiled by the real TT-Metal RISC-V toolchain.
   The new 48 B/px BRISC 3D ingress/egress kernel also JIT-compiled and returned
-  with 25 zero runtime arguments on the same ttsim image.
+  with 25 zero runtime arguments on the same ttsim image. Its nonzero-strip
+  probe moved 2x2 cores x 32x32 pixels x 48 B =196,608 bytes through a
+  98,304-byte c0 double buffer (128 rows of 1,536 B) and read back
+  byte-identical DRAM data with 0 mismatches.
 * TT-NN bfloat8_b GEMM/SiLU/clamp executed on ttsim for 180 SuperTuxKart 1.5
   proxy-G-Buffer frames (128x72 input -> 256x144 output), producing images,
   diff maps, packed R11G11B10 and FP16 hidden outputs.
@@ -258,6 +261,8 @@ profiles. Compute budget numbers use an explicit 0.5M-MAC/px dense model and
   S=3 (64x96) and P150 geometry (192x96, 1500 KiB budget) Halo probe reports.
 * artifacts/ttsim/multistrip_model.json - padded-cell model results for S=1..4.
 * artifacts/ttsim/l1_max_profile.json - 1,257.75 KiB L1 allocation report.
+* artifacts/ttsim/brisc3d_probe.txt - real ttsim 48 B/px BRISC nonzero-strip
+  probe output (196,608 bytes, 0 mismatches).
 * artifacts/stk15/ttsim_render_summary.json - aggregate 180-frame TT-NN metrics.
 * artifacts/stk15/ttsim_render_report_180_frames.json - per-frame metrics.
 * artifacts/stk15/zero_light_report.json - forced zero-light ttsim run.

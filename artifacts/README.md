@@ -14,6 +14,8 @@ mismatches. The L1 report configures the full BlackholeP150 CB set
 mismatches while retaining the 64-wide SimMicro Halo geometry.
 `halo_s3_probe.json` and `halo_p150_probe.json` add the real S=3 (64x96) and
 192x96 P150-geometry checks (0 mismatches; P150 budget 1,500 KiB).
+`brisc3d_probe.txt` records the real ttsim nonzero-strip 48 B/px BRISC data
+movement check (196,608 bytes, 0 mismatches).
 `multistrip_model.json` records the exhaustive padded-cell model checks for
 S=1..4.
 

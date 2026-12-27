@@ -38,6 +38,8 @@ standalone `scripts/clean_build_cache.sh` can be run at any time.
 | G3 | `test_g3_motion_aux_contract` | 16 B motion/UI-mask auxiliary stick, 48 B/px 3D-game input contract, offsets/alignment/mask semantics |
 | G4 layout | `test_g4_full120_3d_layout` | Full120 48 B/px L1 map: 1,532,160 B (1,496.25 KiB) under P150 1,500 KiB budget / 1,536 KiB capacity |
 | G4 temporal | `test_g4_temporal_sr.py` | deterministic motion-warp temporal SR/frame-generation golden with disocclusion/UI history rejection |
+| G4 engine temporal | `test_g4_engine_temporal` | C++ `render_frame_3d` / `required_aux_bytes`: frame-0 identity, history weight 0.35, masked/UI/out-of-bounds fallback, 2x RGB / 1x hidden warp |
+| Synthetic capture | `gate_synthetic_capture` | deterministic 48 B/px synthetic 3D fixture with camera/object motion, UI, disocclusion and GT images |
 | Sampling / shards | `gate_frame_sampling`, `gate_parallel_shards` | 3x20 burst planner and disjoint parallel-worker shards for ttsim render campaigns |
 
 G0/G1 test the portable architectural model. G2 is written to run the same

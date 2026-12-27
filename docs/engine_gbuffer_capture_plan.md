@@ -26,10 +26,13 @@ is 48 B/input px:
 
 Implemented prerequisites now include the 48 B/px L1 map
 (`make_l1_memory_map_3d`, `gate_g4_full120_3d`), the 48 B/px BRISC ingress
-kernel (`brisc_ingress_egress_3d.cpp`, JIT-compiled on ttsim), and the
-deterministic temporal SR/frame-generation reference
-(`golden_py/temporal_ref.py`, `gate_g4_temporal_sr`). The engine capture
-instrumentation itself is not implemented yet.
+kernel (`brisc_ingress_egress_3d.cpp`, JIT-compiled and byte-identically
+exercised for nonzero strips on ttsim), the deterministic temporal
+SR/frame-generation references (`golden_py/temporal_ref.py` and C++
+`HyRenderEngine::render_frame_3d`, `gate_g4_temporal_sr` /
+`gate_g4_engine_temporal`), and a deterministic synthetic 48 B/px fixture
+generator (`sim/synthetic_engine_capture.py`, `gate_synthetic_capture`). The
+real engine capture instrumentation itself is not implemented yet.
 
 ## Engine instrumentation choice
 

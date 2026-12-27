@@ -31,6 +31,8 @@ Python sampling/sharding gates invoke the Python 3.12 venv when present.
 | G3 aux contract | PASS | 16 B `MotionAuxStick` (`alignas(16)`), offsets 0/4/8/10/12/14, 48 B/input px with `PackedPixelStick`, FP16x2 motion round trip and occlusion/UI/reactive-disocclusion mask isolation |
 | G4 Full120 3D L1 | PASS | `make_l1_memory_map_3d()` 10x12/192x96 with 48 B/px c0 and 180 KiB c2 totals 1,532,160 B = 1,496.25 KiB, 64-byte aligned, validates under 1,500 KiB budget / 1,536 KiB P150 capacity; legacy 1,260 KiB gate rejects as expected |
 | G4 temporal SR/FG | PASS | `golden_py/temporal_ref.py` deterministic motion warp, disocclusion/occlusion/UI history rejection, frame generation and PCC/PSNR metrics; synthetic moving square, UI overlay and disocclusion tests pass |
+| G4 engine temporal | PASS | `HyRenderEngine::render_frame_3d` with `required_aux_bytes()`: exact size/moved-from validation, frame-0 identity, zero-MV weight-0.35 history blend, 2x RGB / 1x hidden fractional warp, occlusion/reactive/disocclusion/UI/out-of-bounds forced-current, determinism |
+| Synthetic capture | PASS | deterministic 48 B/px synthetic 3D fixture: shade32/aux16 byte sizes, camera/object motion, static UI mask, disocclusion frames, GT PNG and repeat regeneration hashes |
 | Frame sampling / shards | PASS | deterministic uniform and 3x20 burst planner checks; shards are disjoint and union reconstructs the base plan; two real ttsim workers rendered `[0,2,4]` and `[1,3,5]` concurrently and passed |
 | Multistrip model | PASS | 4x4/64x64/S=2, S=3, S=4 and S=1 regression, 100 frames each; every padded cell checked (7,180,800 cells for the primary S=2 case), 0 mismatches, exact cyclic NoC message counts |
 
@@ -67,10 +69,13 @@ G2 also checks that the C++ and Python BFP8_b packers produce byte-identical
   784,128-byte SimMicro CB footprint. The 1,287,936-byte BlackholeP150 CB map
   was also accepted and ran the 2-strip cyclic probe for one frame with 0
   mismatches while retaining the 64-wide SimMicro Halo geometry.
-  The extended ttsim run also passed S=3 (64x96, 10 frames, 5,760 samples, 0
-  mismatches) and P150 geometry (192x96, 2 frames, 1,152 samples, 0 mismatches,
+  The extended ttsim run also passed S=3 (64x96, 100 frames, 57,600 samples, 0
+  mismatches) and P150 geometry (192x96, 10 frames, 5,760 samples, 0 mismatches,
   dynamic 1,421.75 KiB CB layout under 1,500 KiB budget). The new 48 B/px BRISC
   3D kernel JIT-compiled and returned with zero strips.
+  Its nonzero-strip ttsim probe additionally moved 196,608 bytes across a 2x2
+  grid (128 row shards of 1,536 bytes; 49,152-byte shards into a 98,304-byte
+  double-buffer c0) and verified byte-identical DRAM readback with 0 mismatches.
 * `sim/multistrip_halo_model.py` checks every padded cell against the
   clamp-to-edge reference rather than sampled cells only: 4x4/64x64/S=2
   checked 7,180,800 cells over 100 frames, plus S=3, S=4 and S=1 regression

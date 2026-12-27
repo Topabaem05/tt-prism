@@ -63,7 +63,12 @@ mask bit constants and static layout asserts) is now implemented in
 `gate_g3_motion_aux` test. `golden_py/temporal_ref.py` (with
 `gate_g4_temporal_sr`) now provides deterministic motion-warp/history-rejection
 SR and frame-generation references, and `kernels/dataflow/brisc_ingress_egress_3d.cpp`
-stages contiguous 48 B/px sticks into c0 (JIT compiled by the 3D BRISC smoke).
+stages contiguous 48 B/px sticks into c0 (JIT compiled by the 3D BRISC smoke and
+byte-identically exercised for nonzero strips on ttsim: 196,608 bytes, 0
+mismatches). The C++ reference engine also exposes `render_frame_3d` /
+`required_aux_bytes()` (`gate_g4_engine_temporal`) and
+`sim/synthetic_engine_capture.py` generates deterministic 48 B/px capture
+fixtures (`gate_synthetic_capture`).
 Wiring the auxiliary stream through the full TRISC/tile pipeline and using
 trained SR/FG networks remain implementation work.
 

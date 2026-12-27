@@ -17,15 +17,18 @@ python3.12 -m venv .venv
 
 The default CMake build produces `hyrender`, `hyrender_cli`,
 `hyrender_pack_weights`, `test_g0_static_l1_layout`, and
-`test_g1_halo_deadlock`. `gate_g2` invokes the Python 3.12 venv when present.
+`test_g1_halo_deadlock` and `test_g3_motion_aux_contract`. `gate_g2` and the
+Python sampling/sharding gates invoke the Python 3.12 venv when present.
 
 ## Gate results
 
 | Gate | Result | Evidence |
 |---|---|---|
-| G0 | PASS | SimMicro 784,128 B (765.75 KiB); WormholeN150 and BlackholeP150 1,287,936 B (1,257.75 KiB) each, both <= 1,260 KiB; 7,752 NoC row/stick offsets checked, 0 misaligned; BFP8_b tiles 1,088 B, reference cosine 0.999951 |
+| G0 | PASS | SimMicro 784,128 B (765.75 KiB); WormholeN150 and legacy BlackholeP150 1,287,936 B (1,257.75 KiB) each under default 1,260 KiB; `BlackholeP150Full120` 1,455,872 B (1,421.75 KiB) under explicit 1,500 KiB P150 budget/1,536 KiB capacity; 7,752 NoC offsets checked, 0 misaligned; BFP8_b tiles 1,088 B, reference cosine 0.999951 |
 | G1 | PASS | 4x4 cores, 64x64 pixels/core, 100 frames; 0 timeouts; 156,000 halo messages; 4,800 semaphore waits; 19,968,000 halo bytes; max boundary error 7.45e-8 <= 1e-3; 0 alignment errors |
 | G2 | PASS | C++ vs NumPy/PyTorch golden: RGB PCC 0.999982 >= 0.992; PSNR 94.974 dB >= 36.0; RGB max error 2.44e-4; hidden PCC 1.000000, max error 1.53e-5; zero-light C++ and golden mean luminance 0 <= 1e-4; optional PyTorch 32x32 parity PSNR 182.502 dB |
+| G3 aux contract | PASS | 16 B `MotionAuxStick` (`alignas(16)`), offsets 0/4/8/10/12/14, 48 B/input px with `PackedPixelStick`, FP16x2 motion round trip and occlusion/UI/reactive-disocclusion mask isolation |
+| Frame sampling / shards | PASS | deterministic uniform and 3x20 burst planner checks; shards are disjoint and union reconstructs the base plan; two real ttsim workers rendered `[0,2,4]` and `[1,3,5]` concurrently and passed |
 | Multistrip model | PASS | 4x4/64x64/S=2, S=3, S=4 and S=1 regression, 100 frames each; every padded cell checked (7,180,800 cells for the primary S=2 case), 0 mismatches, exact cyclic NoC message counts |
 
 G2 also checks that the C++ and Python BFP8_b packers produce byte-identical
@@ -38,7 +41,7 @@ G2 also checks that the C++ and Python BFP8_b packers produce byte-identical
   fused-vs-deploy difference about 1.4e-6.
 * Replay HGBR `.bin` producer, pinned-buffer callback, 64-byte host alignment,
   NPZ-to-BIN conversion, and frame wrapping smoke-tested.
-* `hyrender_cli --print-sizes` for all three profiles:
+* `hyrender_cli --print-sizes` for all four profiles:
   * SimMicro: input 2,097,152 B, output 262,144 words, hidden 524,288 words,
     L1 784,128 B/core.
   * WormholeN150: input 31,457,280 B, output 3,932,160 words, hidden 7,864,320
@@ -46,6 +49,9 @@ G2 also checks that the C++ and Python BFP8_b packers produce byte-identical
   * BlackholeP150: input 70,778,880 B, output 8,847,360 words, hidden
     17,694,720 words, L1 1,287,936 B/core (full 3840x2304 grid; 3840x2160 is a
     presentation crop).
+  * BlackholeP150Full120: input 70,778,880 B, output 8,847,360 words, hidden
+    17,694,720 words, L1 1,455,872 B/core (120 cores, 10x12 grid; profile L1
+    budget 1,500 KiB, P150 capacity 1,536 KiB).
 * Kernel sources `kernels/dataflow/*.cpp` and
   `kernels/compute/trisc_neural_shade_sr.cpp` pass a host C++ syntax check.
   In addition, TT-Metal 0.85.0 JIT compiled the production BRISC and

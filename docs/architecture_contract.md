@@ -34,6 +34,8 @@ inline constexpr uint32_t kHiddenBytes = 16;
 inline constexpr uint32_t kUpscaleFactor = 2;
 inline constexpr uint32_t kOutputWordsPerInputPixel = 4;
 inline constexpr uint32_t kOutputBytesPerInputPixel = 16;
+inline constexpr uint32_t kMotionAuxStickBytes = 16;
+inline constexpr uint32_t kInputBytesPerInputPixel3DGame = 48;
 
 struct alignas(32) PackedPixelStick {
     uint16_t oct_normal_xy[2];             // bytes 0x00..0x03
@@ -46,6 +48,14 @@ struct alignas(32) PackedPixelStick {
 };
 struct alignas(16) OutputStick2x { uint32_t rgb[4]; }; // TL, TR, BL, BR
 struct alignas(16) HiddenStick { uint16_t values[8]; };
+struct alignas(16) MotionAuxStick {               // 16 B/px 3D-game auxiliary
+    uint16_t camera_mv[2];                       // bytes 0x00..0x03 FP16x2
+    uint16_t object_mv[2];                       // bytes 0x04..0x07 FP16x2
+    uint16_t linear_depth;                       // bytes 0x08..0x09
+    uint16_t occlusion_mask;                     // bytes 0x0a..0x0b
+    uint16_t ui_mask;                            // bytes 0x0c..0x0d
+    uint16_t reactive_disocclusion_mask;         // bytes 0x0e..0x0f
+};
 
 uint16_t float_to_half_bits(float value);
 float half_bits_to_float(uint16_t bits);
@@ -54,8 +64,12 @@ void unpack_r11g11b10(uint32_t packed, float& r, float& g, float& b);
 } // namespace hyrender
 ```
 
-`PackedPixelStick`, `OutputStick2x`, and `HiddenStick` sizes are fixed by
-`static_assert` to 32, 16, and 16 bytes. Half conversion is IEEE-754 binary16
+`PackedPixelStick`, `OutputStick2x`, `HiddenStick`, and `MotionAuxStick` sizes
+are fixed by `static_assert` to 32, 16, 16, and 16 bytes. The 3D-game input
+contract pairs the 32 B shading stick with this 16 B motion/visibility/UI-mask
+stick, giving 48 B per input pixel; mask bit semantics are exposed as
+`kOcclusionMask*`, `kUiMask*`, and `kReactiveDisocclusionMask*` constants. Half
+conversion is IEEE-754 binary16
 (round to nearest even, finite inputs; infinities/NaNs sanitize to saturated
 finite values). R11G11B10 is unsigned: R bits 0..10, G bits 11..21, B bits
 22..31; each has a 5-bit exponent with bias 15; R/G have 6 mantissa bits and B
@@ -67,8 +81,8 @@ no extra dependency.
 
 Header: `include/hyrender/l1_memory_map.hpp`
 
-The maximum profile uses 1,257.75 KiB of circular buffers, under the 1,260 KiB
-gate and the 1,464 KiB Wormhole L1. The `c_8` halo buffer is a single striped
+The legacy maximum profile uses 1,257.75 KiB of circular buffers, under the
+1,260 KiB gate and the 1,464 KiB Wormhole L1. The `c_8` halo buffer is a single striped
 buffer (344.25 KiB), and `c_0` is a two-strip input buffer (320 KiB); this is
 the single-buffer variant called out in the SDD note.
 
@@ -275,9 +289,14 @@ Profiles:
 | WormholeN150 | 8x8 | 160x96 | 1280x768 | 2560x1536 |
 | BlackholeP150 | 12x9 | 160x128 | 1920x1152 | 3840x2304 full (display crop 3840x2160) |
 
-The Blackhole grid is kept exactly as specified (12x9, 160x128); the display
+The legacy Blackhole grid is kept as specified (12x9, 160x128); the display
 crop is metadata for presentation, while the engine and gates use the complete
-2x grid output.
+2x grid output. A P150-specific target profile, `BlackholeP150Full120`, uses
+10x12 =120 cores of 192x96 at the same 1920x1152 input and 3840x2304 output;
+its circular buffers total 1,455,872 B =1,421.75 KiB, validated with a
+profile-specific 1,500 KiB budget and 1,536 KiB P150 capacity. The original
+1,260 KiB cross-profile gate remains the default validation path and rejects
+the Full120 profile when called without explicit budget/capacity.
 
 ## 7. NoC Halo model
 

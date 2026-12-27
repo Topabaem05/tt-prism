@@ -132,6 +132,13 @@ original 180-frame baseline (-84.7% wall time), with PCC mean 0.999054, PSNR
 mean 79.005 dB, hidden max 0.002845 and zero-light mean luminance 0. The raw
 numbers are in `artifacts/research/optimized_render_benchmarks.json`.
 
+Parallel validation sharding is also implemented: `--shard-index` /
+`--shard-count` (render verify) and `--render-shard-index` /
+`--render-shard-count` (run_ttsim.sh) split the deterministic sampling plan
+round-robin across workers. A real two-worker ttsim test rendered source
+indices `[0,2,4]` and `[1,3,5]` concurrently and both passed; the Python
+`gate_parallel_shards` test verifies disjointness and union reconstruction.
+
 The order should follow variance, not a fixed frame count: compare the running
 mean/worst error and stop once the configured CI or margin is stable. For a
 fixed runtime budget, 60 frames is the best current tradeoff on both games.

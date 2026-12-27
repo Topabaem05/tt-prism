@@ -35,6 +35,8 @@ standalone `scripts/clean_build_cache.sh` can be run at any time.
 | G0 | `test_g0_static_l1_layout` | L1 <= 1,260 KiB and Wormhole, 64-byte NoC alignment, BFP8_b tile/round-trip, half/R11G11B10 contract |
 | G1 | `test_g1_halo_deadlock` | SimMicro 4x4, 64x64 cores, 100 frames, four-way halo, zero deadlock timeouts, max boundary error <= 1e-3 |
 | G2 | `test_g2_ttsim_numerical.py` | SimMicro full frame vs NumPy Golden, PCC >= 0.992, PSNR >= 36 dB, zero-light luminance <= 1e-4 |
+| G3 | `test_g3_motion_aux_contract` | 16 B motion/UI-mask auxiliary stick, 48 B/px 3D-game input contract, offsets/alignment/mask semantics |
+| Sampling / shards | `gate_frame_sampling`, `gate_parallel_shards` | 3x20 burst planner and disjoint parallel-worker shards for ttsim render campaigns |
 
 G0/G1 test the portable architectural model. G2 is written to run the same
 binary with `TT_METAL_SIMULATOR`, `TT_METAL_SLOW_DISPATCH_MODE=1`, and
@@ -63,6 +65,13 @@ KiB, and the remaining six CBs use 593.5 KiB. Input is 1920x1152; the full 2x
 grid output is 3840x2304, with a 3840x2160 presentation crop metadata entry in
 the profile file. This keeps the SDD grid values intact while satisfying the
 1,260 KiB gate.
+
+A P150-specific full-core target profile, `BlackholeP150Full120`, maps 10x12 =
+120 cores of 192x96 to the same 1920x1152 -> 3840x2304 output and validates its
+1,421.75 KiB/core circular-buffer layout against a 1,500 KiB P150 budget inside
+the 1,536 KiB hardware L1. The 16 B motion/visibility/UI-mask auxiliary stream
+(`MotionAuxStick`) extends the 32 B shading stick to the 48 B/px 3D-game
+contract.
 
 The Blackhole display-crop/full-grid difference is an explicit ruling in
 `docs/architecture_contract.md`. Hardware compaction/layout adaptation for the

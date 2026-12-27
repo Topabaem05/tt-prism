@@ -80,7 +80,7 @@ targets, not FPS claims from ttsim.
 
 ## Architecture design decisions
 
-### 1. Reclaim all 120 Tensix cores (design target)
+### 1. Reclaim all 120 Tensix cores (host profile implemented; device probe pending)
 
 The current profile leaves 12 of 120 physical P150 cores outside the 12x9 render
 grid. A uniform 120-tile alternative with the same 1920x1152 input and
@@ -92,9 +92,11 @@ grid. A uniform 120-tile alternative with the same 1920x1152 input and
   c8 412.25 KiB, c2 297.5 KiB, remaining 328 KiB); it fits P150's 1,536 KiB/core
   L1 with 114.25 KiB headroom.
 * It exceeds the conservative 1,260 KiB cross-profile gate by 161.75 KiB, so
-  this should be introduced as a P150-specific layout/budget (design candidate,
-  not silently replacing the verified 12x9 profile). Keep 12x9 as the
-  cross-profile baseline until a 120-core gate and ttsim probe are added.
+  the host now provides `profile_blackhole_p150_full120()` and CLI profile
+  `BlackholeP150Full120` with profile-specific validation: budget 1,500 KiB,
+  capacity 1,536 KiB. The legacy `validate_l1_layout(map)` call still rejects
+  it under the 1,260 KiB cross-profile gate. Keep 12x9 as the baseline until a
+  120-core ttsim probe and real P150 measurement are added.
 
 The alternative heterogeneous 12x10 layout (8 rows of 128 + 2 rows of 64 =1152
 height, same CB footprint as today) also uses 120 cores but requires

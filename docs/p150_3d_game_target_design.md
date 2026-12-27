@@ -41,7 +41,7 @@ The host raster stage produces a 1920x1152 G-Buffer; P150 produces 3840x2304
 (display crop 3840x2160). For real 3D games, the pipeline needs explicit motion
 and visibility data in addition to the existing 32 B/px stick:
 
-### Proposed 3D-game input contract (48 B/input px)
+### 3D-game input contract (48 B/input px)
 
 Keep the existing 32 B/px shading stick, and add a separate 16 B/px auxiliary
 stream (same 4K target geometry):
@@ -56,6 +56,12 @@ stream (same 4K target geometry):
 This mirrors the extra signals used by neural supersampling/frame generation
 systems (depth and motion vectors; NVIDIA DLSS 4 emphasizes motion vectors,
 depth, masks and UI handling). Frame traffic becomes:
+
+The 16 B `MotionAuxStick` (`alignas(16)`, fields at bytes 0/4/8/10/12/14,
+mask bit constants and static layout asserts) is now implemented in
+`include/hyrender/gbuffer_contract.hpp` and covered by the standalone
+`gate_g3_motion_aux` test. Wiring this auxiliary stream through the production
+BRISC/TRISC dataflow and golden SR/FG networks remains implementation work.
 
 * 48 B input + 16 B RGB + 16 B hidden = 80 B/input px
 * 176.95 MB = 168.75 MiB/frame (10.6 GB/s at 60 FPS)
@@ -77,9 +83,11 @@ With the 10x12 / 192x96 P150 design (120 cores, unchanged 1920x1152 input):
 | **Total CB** | **1,496.25 KiB (1,532,160 B)** |
 | P150 L1 capacity | 1,536.0 KiB; **39.75 KiB headroom** |
 
-This fits the P150-specific 1,500 KiB design budget. The legacy 1,260 KiB
-cross-profile gate remains untouched; adding this profile requires a documented
-P150 gate and a ttsim S=3 probe before replacing the existing 12x9 baseline.
+The base 32 B/px Full120 profile (`profile_blackhole_p150_full120`, total
+1,455,872 B =1,421.75 KiB) is implemented in the host engine/CLI with a
+profile-specific 1,500 KiB budget and 1,536 KiB capacity; the 48 B L1
+repartition above remains a design extension requiring the c0 update and a
+ttsim S=3 probe. The legacy 1,260 KiB cross-profile gate remains untouched.
 
 ### Stage budgets
 

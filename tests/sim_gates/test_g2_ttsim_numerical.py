@@ -34,6 +34,20 @@ def _run(command: list[str]) -> subprocess.CompletedProcess[str]:
     return result
 
 
+def _torch_import_probe() -> bool:
+    """Check torch in a child process so a broken native extension cannot abort G2."""
+
+    try:
+        result = subprocess.run(
+            [sys.executable, "-c", "import torch"],
+            capture_output=True,
+            timeout=30,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return result.returncode == 0
+
+
 def _decode_hidden(path: pathlib.Path) -> np.ndarray:
     bits = np.fromfile(path, dtype=np.uint16)
     expected = HEIGHT * WIDTH * golden.kHiddenChannels
@@ -150,7 +164,7 @@ def run_gate(cli: pathlib.Path, packer: pathlib.Path) -> int:
         if int(np.count_nonzero(zero_words != 0)) != 0:
             print(f"note: zero-light emitted {int(np.count_nonzero(zero_words != 0))} nonzero packed word(s)")
 
-        if golden.torch_available():
+        if _torch_import_probe():
             small_w, small_h = 32, 32
             small_bytes = golden.make_deterministic_input(small_w, small_h, frame=3)
             torch_rgb, torch_hidden = golden.shade_torch(

@@ -26,26 +26,32 @@ target_include_directories(hyrender
         $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
 
+set(HYRENDER_WARN_FLAGS "")
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-    target_compile_options(hyrender PRIVATE -Wall -Wextra -Wpedantic -ffp-contract=off)
+    set(HYRENDER_WARN_FLAGS -Wall -Wextra -Wpedantic)
+    target_compile_options(hyrender PRIVATE ${HYRENDER_WARN_FLAGS} -ffp-contract=off)
 endif()
 
 add_executable(hyrender_cli tools/hyrender_cli.cpp)
 target_link_libraries(hyrender_cli PRIVATE hyrender::hyrender)
+target_compile_options(hyrender_cli PRIVATE ${HYRENDER_WARN_FLAGS})
 
 add_executable(hyrender_pack_weights tools/weight_pack_cli.cpp)
 target_link_libraries(hyrender_pack_weights PRIVATE hyrender::hyrender)
+target_compile_options(hyrender_pack_weights PRIVATE ${HYRENDER_WARN_FLAGS})
 
 if(BUILD_TESTING)
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/sim_gates/test_g0_static_l1_layout.cpp")
         add_executable(test_g0_static_l1_layout tests/sim_gates/test_g0_static_l1_layout.cpp)
         target_link_libraries(test_g0_static_l1_layout PRIVATE hyrender::hyrender)
+        target_compile_options(test_g0_static_l1_layout PRIVATE ${HYRENDER_WARN_FLAGS})
         add_test(NAME gate_g0 COMMAND test_g0_static_l1_layout)
     endif()
 
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/sim_gates/test_g1_halo_deadlock.cpp")
         add_executable(test_g1_halo_deadlock tests/sim_gates/test_g1_halo_deadlock.cpp)
         target_link_libraries(test_g1_halo_deadlock PRIVATE hyrender::hyrender)
+        target_compile_options(test_g1_halo_deadlock PRIVATE ${HYRENDER_WARN_FLAGS})
         add_test(NAME gate_g1 COMMAND test_g1_halo_deadlock)
     endif()
 

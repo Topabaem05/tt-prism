@@ -201,14 +201,17 @@ def run(npe_json: Optional[pathlib.Path], out_json: pathlib.Path, out_md: pathli
         "| Profile | Core px | NoC ms | PCIe ms | Compute (0.5M, 8T) ms | DRAM burst % | DRAM @60fps % | Serial + SDD host | Serial + STK host | Pipeline max | Within 16.6 ms |",
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|",
     ]
+    def _fmt_opt(value: Any, spec: str) -> str:
+        return format(value, spec) if value is not None else "N/A"
+
     for name, p in data["profiles"].items():
         npe_ms = p["npe"]["estimated_ms"]
         lines.append(
-            f"| {name} | {p['pixels_per_core']} | {npe_ms:.3f} | "
+            f"| {name} | {p['pixels_per_core']} | {_fmt_opt(npe_ms, '.3f')} | "
             f"{p['pcie_io']['frame_transfer_ms']:.3f} | "
             f"{p['compute']['sdd_budget_ms']['8TFLOPS_per_core']:.3f} | "
-            f"{p['npe']['dram_bw_util_pct']:.2f} | "
-            f"{p['npe']['dram_bw_util_at_60fps_pct']:.2f} | "
+            f"{_fmt_opt(p['npe']['dram_bw_util_pct'], '.2f')} | "
+            f"{_fmt_opt(p['npe']['dram_bw_util_at_60fps_pct'], '.2f')} | "
             f"{p['budget']['serial_with_sdd_host_ms']:.3f} | "
             f"{p['budget']['serial_with_stk_host_measured_ms']:.3f} | "
             f"{p['budget']['pipeline_throughput_ms']:.3f} | "

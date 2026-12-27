@@ -10,16 +10,15 @@ from __future__ import annotations
 import importlib
 from typing import Any
 
-from . import model_reparam
-from .model_reparam import (
-    TORCH_AVAILABLE,
-    RepVGGBlock,
-    fuse_conv_bn,
-    fuse_conv_bn_module,
-    pad_1x1_to_3x3,
-    reparameterize,
-    torch_available,
-)
+_MODEL_REPARAM_ATTRS = {
+    "TORCH_AVAILABLE",
+    "RepVGGBlock",
+    "fuse_conv_bn",
+    "fuse_conv_bn_module",
+    "pad_1x1_to_3x3",
+    "reparameterize",
+    "torch_available",
+}
 
 __all__ = [
     "TORCH_AVAILABLE",
@@ -34,10 +33,15 @@ __all__ = [
 
 
 def __getattr__(name: str) -> Any:
-    """Lazily resolve attributes from ``golden_py.golden_ref`` when available."""
+    """Lazily resolve reference and optional Torch attributes."""
 
     if name.startswith("_"):
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    if name == "model_reparam" or name in _MODEL_REPARAM_ATTRS:
+        model_reparam = importlib.import_module(".model_reparam", __name__)
+        if name == "model_reparam":
+            return model_reparam
+        return getattr(model_reparam, name)
     golden_ref_name = f"{__name__}.golden_ref"
     try:
         golden_ref = importlib.import_module(".golden_ref", __name__)

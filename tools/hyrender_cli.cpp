@@ -3,6 +3,7 @@
 #include "hyrender/l1_memory_map.hpp"
 #include "hyrender/weight_packer.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>

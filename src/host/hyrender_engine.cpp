@@ -21,7 +21,7 @@ namespace hyrender {
 
 namespace {
 
-[[nodiscard]] constexpr float silu_stable(float value) noexcept {
+[[nodiscard]] inline float silu_stable(float value) noexcept {
     // v / (1 + exp(-v)), with the negative branch rewritten to keep exp bounded.
     if (value >= 0.0f) {
         return value / (1.0f + std::exp(-value));

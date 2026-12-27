@@ -38,7 +38,7 @@ static_assert(sizeof(OutputStick2x) == kOutputWordsPerInputPixel * sizeof(uint32
 static_assert(sizeof(HiddenStick) == kHiddenChannels * sizeof(uint16_t));
 static_assert(kOutputBytesPerInputPixel == sizeof(OutputStick2x));
 
-[[nodiscard]] inline uint32_t float_to_half_bits(float value) {
+[[nodiscard]] inline uint16_t float_to_half_bits(float value) {
     uint32_t bits = 0;
     std::memcpy(&bits, &value, sizeof(bits));
     const uint32_t sign = (bits >> 16u) & 0x8000u;
@@ -48,15 +48,15 @@ static_assert(kOutputBytesPerInputPixel == sizeof(OutputStick2x));
     if (exp == 0xffu) {
         // The data contract transports finite values only. Keep infinities and
         // NaNs finite at the largest magnitude with the original sign.
-        return sign | 0x7bffu;
+        return static_cast<uint16_t>(sign | 0x7bffu);
     }
     const int32_t half_exp = static_cast<int32_t>(exp) - 127 + 15;
     if (half_exp >= 31) {
-        return sign | 0x7bffu;
+        return static_cast<uint16_t>(sign | 0x7bffu);
     }
     if (half_exp <= 0) {
         if (half_exp < -10) {
-            return sign;
+            return static_cast<uint16_t>(sign);
         }
         const uint32_t normalized = mant | 0x800000u;
         const uint32_t shift = static_cast<uint32_t>(14 - half_exp);
@@ -67,9 +67,9 @@ static_assert(kOutputBytesPerInputPixel == sizeof(OutputStick2x));
             ++half_mant;
         }
         if (half_mant == 0x400u) {
-            return sign | (1u << 10u);
+            return static_cast<uint16_t>(sign | (1u << 10u));
         }
-        return sign | half_mant;
+        return static_cast<uint16_t>(sign | half_mant);
     }
 
     uint32_t half_mant = mant >> 13u;
@@ -82,10 +82,10 @@ static_assert(kOutputBytesPerInputPixel == sizeof(OutputStick2x));
         half_mant = 0;
         ++out_exp;
         if (out_exp >= 31u) {
-            return sign | 0x7bffu;
+            return static_cast<uint16_t>(sign | 0x7bffu);
         }
     }
-    return sign | (out_exp << 10u) | half_mant;
+    return static_cast<uint16_t>(sign | (out_exp << 10u) | half_mant);
 }
 
 [[nodiscard]] inline float half_bits_to_float(uint16_t half) {
@@ -170,7 +170,7 @@ namespace detail {
         return mant;
     }
 
-    const double scale = std::ldexp(1.0, mantissa_bits - exponent);
+    const double scale = std::ldexp(1.0, static_cast<int>(mantissa_bits) - exponent);
     uint32_t mant = quantize_round_to_even(value * scale);
     // quantize_round_to_even returns the value scaled by 2^mantissa_bits.
     // Subtract the implicit leading bit for storage.

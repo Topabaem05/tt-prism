@@ -126,3 +126,7 @@ SR, and 154 FPS MFG x4-class output against RTX 5070 4K benchmarks.
 with real 3D-engine depth/normal/motion/UI-mask captures and validating the
 neural SR/frame-generation stages.
 
+`docs/milestone_status.md` records the current milestone completion, verified
+evidence, explicit simulator/hardware boundaries, and the remaining work
+toward real P150 4K execution.
+

@@ -157,11 +157,18 @@ fixed runtime budget, 60 frames is the best current tradeoff on both games.
   about 6.0 s compile time). On the 10-frame check, TT-NN vs golden PCC was
   about 0.9990 and PSNR about 79.9 dB, passing the gate with more margin; the
   static weight tensor count also drops from 11 to 3.
-* Projection matmul followed by a separate SiLU can potentially use TT-NN's
-  fused matmul activation (`activation=` or program-config `fused_activation`)
-  to remove one op; clamp may remain a separate op unless a supported fusion
-  exists. Reusing activation buffers / `optional_output_tensor` avoids
-  per-frame allocation and deallocation.
+* Projection and conv matmuls now use TT-NN's fused SiLU activation
+  (`ttnn.UnaryWithParam(ttnn.UnaryOpType.SILU)`), removing two separate device
+  ops (the device graph is projection matmul, conv matmul, head matmul and
+  clamp). Across 10-frame A/B runs fused SiLU measured 5.011-5.273 s versus
+  5.076 s for the separate-SiLU graph, within roughly 5% ttsim noise, with
+  identical metrics; it is retained for the smaller device graph and potential
+  real-silicon dispatch savings, without claiming a ttsim speedup.
+  A separate buffer-reuse experiment (`allocate_tensor_on_device` +
+  `copy_host_to_device_tensor` + `optional_output_tensor`, plus host-side
+  clamp) was also implemented and measured, but slowed the 10-frame ttsim run
+  to 5.833 s (+16%), so it was reverted. Re-test that path only with native
+  silicon profiling, where allocation and dispatch costs differ from ttsim.
   [ttnn.matmul API](https://docs.tenstorrent.com/tt-metal/latest/ttnn/ttnn/api/ttnn.matmul.html),
   [MatmulMultiCoreReuseMultiCastProgramConfig](https://docs.tenstorrent.com/tt-metal/latest/ttnn/ttnn/api/ttnn.MatmulMultiCoreReuseMultiCastProgramConfig.html)
 * **Metal Trace** can capture the repeated graph once and replay it per frame,

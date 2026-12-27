@@ -115,9 +115,8 @@ def shade_ttnn(
 
     x_tt = _to_device(ttnn, x_np, device, dtype)
     retained.append(x_tt)
-    p_tt = ttnn.matmul(x_tt, w_proj)
-    retained.append(p_tt)
-    p_tt = ttnn.silu(p_tt)
+    silu = ttnn.UnaryWithParam(ttnn.UnaryOpType.SILU)
+    p_tt = ttnn.matmul(x_tt, w_proj, activation=silu)
     retained.append(p_tt)
     ttnn.synchronize_device(device)
     projection = _from_device(ttnn, p_tt)[:, :16].reshape(height, width, 16).astype(np.float32)
@@ -130,11 +129,10 @@ def shade_ttnn(
         conv_k160[:, tap * 16 : (tap + 1) * 16] = patch
     conv_tt = _to_device(ttnn, conv_k160, device, dtype)
     retained.append(conv_tt)
-    accumulator = ttnn.matmul(conv_tt, w_conv_stack)
+    accumulator = ttnn.matmul(conv_tt, w_conv_stack, activation=silu)
     retained.append(accumulator)
 
-    hidden_tt = ttnn.silu(accumulator)
-    retained.append(hidden_tt)
+    hidden_tt = accumulator
     out_tt = ttnn.matmul(hidden_tt, w_head)
     retained.append(out_tt)
     out_tt = ttnn.clamp(out_tt, 0.0, 1.0)

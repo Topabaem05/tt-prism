@@ -60,8 +60,12 @@ depth, masks and UI handling). Frame traffic becomes:
 The 16 B `MotionAuxStick` (`alignas(16)`, fields at bytes 0/4/8/10/12/14,
 mask bit constants and static layout asserts) is now implemented in
 `include/hyrender/gbuffer_contract.hpp` and covered by the standalone
-`gate_g3_motion_aux` test. Wiring this auxiliary stream through the production
-BRISC/TRISC dataflow and golden SR/FG networks remains implementation work.
+`gate_g3_motion_aux` test. `golden_py/temporal_ref.py` (with
+`gate_g4_temporal_sr`) now provides deterministic motion-warp/history-rejection
+SR and frame-generation references, and `kernels/dataflow/brisc_ingress_egress_3d.cpp`
+stages contiguous 48 B/px sticks into c0 (JIT compiled by the 3D BRISC smoke).
+Wiring the auxiliary stream through the full TRISC/tile pipeline and using
+trained SR/FG networks remain implementation work.
 
 * 48 B input + 16 B RGB + 16 B hidden = 80 B/input px
 * 176.95 MB = 168.75 MiB/frame (10.6 GB/s at 60 FPS)
@@ -85,9 +89,10 @@ With the 10x12 / 192x96 P150 design (120 cores, unchanged 1920x1152 input):
 
 The base 32 B/px Full120 profile (`profile_blackhole_p150_full120`, total
 1,455,872 B =1,421.75 KiB) is implemented in the host engine/CLI with a
-profile-specific 1,500 KiB budget and 1,536 KiB capacity; the 48 B L1
-repartition above remains a design extension requiring the c0 update and a
-ttsim S=3 probe. The legacy 1,260 KiB cross-profile gate remains untouched.
+profile-specific 1,500 KiB budget and 1,536 KiB capacity. The 48 B repartition
+is now implemented by `make_l1_memory_map_3d()` and validated by
+`gate_g4_full120_3d` at 1,532,160 B =1,496.25 KiB. The legacy 1,260 KiB
+cross-profile gate remains untouched for legacy profiles.
 
 ### Stage budgets
 

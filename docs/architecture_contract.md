@@ -298,6 +298,14 @@ profile-specific 1,500 KiB budget and 1,536 KiB P150 capacity. The original
 1,260 KiB cross-profile gate remains the default validation path and rejects
 the Full120 profile when called without explicit budget/capacity.
 
+For the 48 B/px 3D-game path, `make_l1_memory_map_3d()` grows c0 to the
+two-strip 48 B/px double buffer (589,824 B), shrinks c2 to 180 KiB
+(184,320 B), and totals 1,532,160 B =1,496.25 KiB, leaving 39.75 KiB under
+the 1,536 KiB P150 capacity. Its gate is `gate_g4_full120_3d`. The companion
+BRISC kernel `kernels/dataflow/brisc_ingress_egress_3d.cpp` accepts contiguous
+48 B/px row-major input (`input_48b_addr_lo/hi` at runtime args 23/24) and is
+JIT-compiled by the ttsim BRISC 3D smoke.
+
 ## 7. NoC Halo model
 
 Header: `include/hyrender/noc_halo_model.hpp`

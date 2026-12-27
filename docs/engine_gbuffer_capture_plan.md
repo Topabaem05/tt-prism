@@ -24,6 +24,13 @@ is 48 B/input px:
 * 16 B `MotionAuxStick`: camera MV FP16x2 (4 B), object MV FP16x2 (4 B),
   linear depth + occlusion mask (4 B), UI/reactive/disocclusion masks (4 B).
 
+Implemented prerequisites now include the 48 B/px L1 map
+(`make_l1_memory_map_3d`, `gate_g4_full120_3d`), the 48 B/px BRISC ingress
+kernel (`brisc_ingress_egress_3d.cpp`, JIT-compiled on ttsim), and the
+deterministic temporal SR/frame-generation reference
+(`golden_py/temporal_ref.py`, `gate_g4_temporal_sr`). The engine capture
+instrumentation itself is not implemented yet.
+
 ## Engine instrumentation choice
 
 ### Primary: SuperTuxKart 1.5 source (open-source STK)

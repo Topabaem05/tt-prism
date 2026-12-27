@@ -36,6 +36,8 @@ standalone `scripts/clean_build_cache.sh` can be run at any time.
 | G1 | `test_g1_halo_deadlock` | SimMicro 4x4, 64x64 cores, 100 frames, four-way halo, zero deadlock timeouts, max boundary error <= 1e-3 |
 | G2 | `test_g2_ttsim_numerical.py` | SimMicro full frame vs NumPy Golden, PCC >= 0.992, PSNR >= 36 dB, zero-light luminance <= 1e-4 |
 | G3 | `test_g3_motion_aux_contract` | 16 B motion/UI-mask auxiliary stick, 48 B/px 3D-game input contract, offsets/alignment/mask semantics |
+| G4 layout | `test_g4_full120_3d_layout` | Full120 48 B/px L1 map: 1,532,160 B (1,496.25 KiB) under P150 1,500 KiB budget / 1,536 KiB capacity |
+| G4 temporal | `test_g4_temporal_sr.py` | deterministic motion-warp temporal SR/frame-generation golden with disocclusion/UI history rejection |
 | Sampling / shards | `gate_frame_sampling`, `gate_parallel_shards` | 3x20 burst planner and disjoint parallel-worker shards for ttsim render campaigns |
 
 G0/G1 test the portable architectural model. G2 is written to run the same
@@ -71,7 +73,9 @@ A P150-specific full-core target profile, `BlackholeP150Full120`, maps 10x12 =
 1,421.75 KiB/core circular-buffer layout against a 1,500 KiB P150 budget inside
 the 1,536 KiB hardware L1. The 16 B motion/visibility/UI-mask auxiliary stream
 (`MotionAuxStick`) extends the 32 B shading stick to the 48 B/px 3D-game
-contract.
+contract. `make_l1_memory_map_3d()`/`gate_g4_full120_3d` cover the 48 B/px
+L1 repartition (1,496.25 KiB), and `brisc_ingress_egress_3d.cpp` is the
+48 B/px BRISC ingress/egress integration kernel.
 
 The Blackhole display-crop/full-grid difference is an explicit ruling in
 `docs/architecture_contract.md`. Hardware compaction/layout adaptation for the

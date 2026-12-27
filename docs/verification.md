@@ -17,7 +17,8 @@ python3.12 -m venv .venv
 
 The default CMake build produces `hyrender`, `hyrender_cli`,
 `hyrender_pack_weights`, `test_g0_static_l1_layout`, and
-`test_g1_halo_deadlock` and `test_g3_motion_aux_contract`. `gate_g2` and the
+`test_g1_halo_deadlock`, `test_g3_motion_aux_contract` and
+`test_g4_full120_3d_layout`. `gate_g2` and the
 Python sampling/sharding gates invoke the Python 3.12 venv when present.
 
 ## Gate results
@@ -28,6 +29,8 @@ Python sampling/sharding gates invoke the Python 3.12 venv when present.
 | G1 | PASS | 4x4 cores, 64x64 pixels/core, 100 frames; 0 timeouts; 156,000 halo messages; 4,800 semaphore waits; 19,968,000 halo bytes; max boundary error 7.45e-8 <= 1e-3; 0 alignment errors |
 | G2 | PASS | C++ vs NumPy/PyTorch golden: RGB PCC 0.999982 >= 0.992; PSNR 94.974 dB >= 36.0; RGB max error 2.44e-4; hidden PCC 1.000000, max error 1.53e-5; zero-light C++ and golden mean luminance 0 <= 1e-4; optional PyTorch 32x32 parity PSNR 182.502 dB |
 | G3 aux contract | PASS | 16 B `MotionAuxStick` (`alignas(16)`), offsets 0/4/8/10/12/14, 48 B/input px with `PackedPixelStick`, FP16x2 motion round trip and occlusion/UI/reactive-disocclusion mask isolation |
+| G4 Full120 3D L1 | PASS | `make_l1_memory_map_3d()` 10x12/192x96 with 48 B/px c0 and 180 KiB c2 totals 1,532,160 B = 1,496.25 KiB, 64-byte aligned, validates under 1,500 KiB budget / 1,536 KiB P150 capacity; legacy 1,260 KiB gate rejects as expected |
+| G4 temporal SR/FG | PASS | `golden_py/temporal_ref.py` deterministic motion warp, disocclusion/occlusion/UI history rejection, frame generation and PCC/PSNR metrics; synthetic moving square, UI overlay and disocclusion tests pass |
 | Frame sampling / shards | PASS | deterministic uniform and 3x20 burst planner checks; shards are disjoint and union reconstructs the base plan; two real ttsim workers rendered `[0,2,4]` and `[1,3,5]` concurrently and passed |
 | Multistrip model | PASS | 4x4/64x64/S=2, S=3, S=4 and S=1 regression, 100 frames each; every padded cell checked (7,180,800 cells for the primary S=2 case), 0 mismatches, exact cyclic NoC message counts |
 
@@ -64,6 +67,10 @@ G2 also checks that the C++ and Python BFP8_b packers produce byte-identical
   784,128-byte SimMicro CB footprint. The 1,287,936-byte BlackholeP150 CB map
   was also accepted and ran the 2-strip cyclic probe for one frame with 0
   mismatches while retaining the 64-wide SimMicro Halo geometry.
+  The extended ttsim run also passed S=3 (64x96, 10 frames, 5,760 samples, 0
+  mismatches) and P150 geometry (192x96, 2 frames, 1,152 samples, 0 mismatches,
+  dynamic 1,421.75 KiB CB layout under 1,500 KiB budget). The new 48 B/px BRISC
+  3D kernel JIT-compiled and returned with zero strips.
 * `sim/multistrip_halo_model.py` checks every padded cell against the
   clamp-to-edge reference rather than sampled cells only: 4x4/64x64/S=2
   checked 7,180,800 cells over 100 frames, plus S=3, S=4 and S=1 regression

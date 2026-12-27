@@ -272,3 +272,5 @@ profiles. Compute budget numbers use an explicit 0.5M-MAC/px dense model and
 * artifacts/research/optimized_render_benchmarks.json and
   p150_rtx5070_target.json - optimized two-game measurements and P150 target
   roofline model (see docs/p150_rtx5070_target_design.md).
+* artifacts/research/p150_rtx5070_3d_game_target.json - hybrid 3D-game
+  scenarios vs RTX 5070 4K benchmarks (see docs/p150_3d_game_target_design.md).

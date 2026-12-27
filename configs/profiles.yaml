@@ -120,3 +120,35 @@ targets:
     l1_headroom_bytes: 116992
     required_p150_l1_budget_kib: 1500
     note: "Uses all 120 Tensix cores at unchanged 1920x1152->3840x2304; exceeds legacy 1,260 KiB cross-profile gate, requires P150-specific validation."
+  BlackholeP150_Full120_3D_game:
+    design_only: true
+    grid_x: 10
+    grid_y: 12
+    core_w: 192
+    core_h: 96
+    strip_h: 32
+    input_shading_bytes_per_px: 32
+    input_motion_mask_bytes_per_px: 16
+    output_rgb_bytes_per_px: 16
+    output_hidden_bytes_per_px: 16
+    frame_bytes: 176947200
+    c0_48b_double_strip_bytes: 589824
+    c2_weights_bytes: 184320
+    l1_cb_total_bytes: 1532160
+    l1_cb_total_kib: 1496.25
+    l1_headroom_bytes: 40704
+    target_native_4k_fps: 60
+    target_dlss_class_fps: 100
+    target_mfg_x4_fps: 154
+    p150_dense_shading_ms: 4.441
+    p150_generated_frame_ms: 3.0
+    note: "Hybrid 3D pipeline: host raster G-Buffer + motion/UI mask stream, P150 neural shade/SR/frame generation; projections require real P150 silicon validation."
+  RTX5070_4K_game_refs:
+    source: "https://www.techpowerup.com/review/nvidia-geforce-rtx-5070-founders-edition/39.html"
+    cyberpunk_2077_rt_native_fps: 43
+    cyberpunk_2077_rt_dlss4_quality_fps: 71
+    cyberpunk_2077_rt_dlss4_performance_fps: 100
+    cyberpunk_2077_rt_mfg_x2_fps: 84
+    cyberpunk_2077_rt_mfg_x3_fps: 121
+    cyberpunk_2077_rt_mfg_x4_fps: 154
+    native_4k_demanding_band_fps: "41-78"

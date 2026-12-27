@@ -177,6 +177,10 @@ the existing `artifacts/perf/frame_budget.md` is the conservative serial budget;
 ttsim gives functional/bit-exact proof only and must never be reported as P150
 FPS.
 
+The complete 3D-game extension (host raster G-Buffer, 48 B/px motion/UI-mask
+stream, 2x neural SR and frame generation against RTX 5070 native/DLSS/MFG
+benchmarks) is in `docs/p150_3d_game_target_design.md`.
+
 ## Collected sources
 
 * [Tenstorrent Blackhole PCIe Cards documentation](https://docs.tenstorrent.com/aibs/blackhole/index.html)

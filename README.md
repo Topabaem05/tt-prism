@@ -103,3 +103,8 @@ and a TT-NN graph/dispatch optimization plan. Local data and sources are under
 75% BLOCKFP8 compute-stage utilization target, and a comparison against the
 official Blackhole p150a and RTX 5070 specifications.
 
+`docs/p150_3d_game_target_design.md` extends this to complete 3D games:
+hybrid host G-Buffer raster + 48 B/px motion/UI-mask stream + P150 neural
+shading/2x SR/frame generation, targeting 4K60 native, 100 FPS DLSS-class 2x
+SR, and 154 FPS MFG x4-class output against RTX 5070 4K benchmarks.
+

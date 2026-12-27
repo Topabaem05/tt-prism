@@ -1,0 +1,205 @@
+{
+  "method": "official P150/RTX5070 specs + independent RTX5070 4K game benchmarks + P150 dense-model roofline; design projection, not measured silicon FPS",
+  "boundary": "P150 has no display/raster/RT hardware; 3D-game execution is a hybrid pipeline with host GPU/iGPU G-Buffer generation. RTX comparison is for the complete neural-shading/upscaling target, not a claim about raster or ray-tracing replacement.",
+  "p150_spec": {
+    "tensix_cores": 120,
+    "blockfp8_tflops": 664,
+    "sram_mb": 180,
+    "memory_gb": 32,
+    "memory_bandwidth_gbs": 512,
+    "pcie": "PCIe 5.0 x16",
+    "tbp_w": 300
+  },
+  "rtx5070_spec": {
+    "fp32_tflops": 30.9,
+    "ai_tops": 988,
+    "memory_gb": 12,
+    "memory_bandwidth_gbs": 672,
+    "tbp_w": 250
+  },
+  "rtx5070_4k_benchmarks": {
+    "cyberpunk_2077_rt": {
+      "native_fps": 43,
+      "dlss4_transformer_quality_fps": 71,
+      "dlss4_transformer_balanced_fps": 84,
+      "dlss4_transformer_performance_fps": 100,
+      "dlss4_transformer_ultra_performance_fps": 147,
+      "mfg_x2_fps": 84,
+      "mfg_x3_fps": 121,
+      "mfg_x4_fps": 154,
+      "source": "TechPowerUp RTX 5070 FE review, DLSS 4 page"
+    },
+    "cod_black_ops_6_4k": {
+      "native_fps": 65,
+      "upscale_frame_gen_fps": 89,
+      "source": "PCGamesN RTX 5070 review"
+    },
+    "f1_24_4k": {
+      "native_fps": 53,
+      "upscale_frame_gen_fps": 94,
+      "source": "PCGamesN RTX 5070 review"
+    },
+    "indiana_jones_4k": {
+      "native_fps": 64,
+      "source": "PCGamesN RTX 5070 review"
+    },
+    "doom_eternal_4k": {
+      "source": "PCGamesN reports very high native FPS; omitted from conservative target"
+    }
+  },
+  "p150_hybrid_baseline": {
+    "host_stage_reference_fps": 114.728065,
+    "host_stage_reference": "SuperTuxKart 1.5 native 1920x1200 full RGB on Apple M5 Pro (conservative upper bound for low-res G-Buffer stage)",
+    "p150_dense_shading_ms": 4.441,
+    "p150_dense_output_fps_ceiling": 225.17451024544022,
+    "p150_frame_generation_budget_ms": 3.0,
+    "dense_macs_per_input_pixel": 500000
+  },
+  "design_contract_extension_3d": {
+    "current_input": "32B/px G-Buffer stick",
+    "3d_game_proposed_input": "32B/px G-Buffer + 16B/px motion/visibility/UI-mask auxiliary stream = 48B/px",
+    "motion_stream_fields": [
+      "camera_motion_vector_fp16x2 (4B)",
+      "object_motion_vector_fp16x2 (4B)",
+      "linear_depth_and_occlusion_mask (4B)",
+      "ui_reactive_disocclusion_mask (4B)"
+    ],
+    "frame_bytes_3d": 176947200,
+    "frame_bytes_3d_mib": 168.75,
+    "at_60fps_gbs": 10.616832,
+    "pcie_50gbs_ms": 3.538944,
+    "pcie_128gbs_ms": 1.3824,
+    "dram_512gbs_ms": 0.3456,
+    "p150_full120_l1_repartition": {
+      "c0_48b_double_strip_bytes": 589824,
+      "c1_bytes": 8192,
+      "c2_weights_bytes": 184320,
+      "c8_halo_bytes": 422144,
+      "c16_bytes": 65536,
+      "c17_bytes": 65536,
+      "c24_bytes": 98304,
+      "c25_bytes": 98304,
+      "total_cb_bytes": 1532160,
+      "total_cb_kib": 1496.25,
+      "p150_l1_capacity_bytes": 1572864,
+      "headroom_bytes": 40704,
+      "note": "Use the 120-core 10x12 192x96 tile, 48B input double-buffer and shrink c2 to 180 KiB; dense weights are sharded/L2/GDDR-resident."
+    }
+  },
+  "scenarios": {
+    "native_4k_60": {
+      "scenario": {
+        "target_output_fps": 60.0,
+        "rtx5070_ballpark": "41-78 fps native 4K across demanding titles",
+        "p150_host_stage_fps": 114.728,
+        "p150_shading_ms": 4.441,
+        "frame_generation_count": 0
+      },
+      "p150_pipeline_fps_model": 114.728065,
+      "conclusion": "Host stage is the bottleneck; with the measured 114.7 FPS reference, the 4K60 native-class target is met with headroom."
+    },
+    "dlss_performance_100": {
+      "scenario": {
+        "target_output_fps": 100.0,
+        "rtx5070_reference": "Cyberpunk 2077 RT DLSS4 Transformer Performance = 100 FPS",
+        "p150_host_stage_fps": 114.728,
+        "p150_shading_ms": 4.441,
+        "frame_generation_count": 0
+      },
+      "p150_pipeline_fps_model": 114.728065,
+      "conclusion": "Host stage target >=100 FPS and P150 shading <=4.441 ms; the measured host reference just clears 100 FPS, so G-Buffer-only host optimization and overlap are required to match RTX 5070 DLSS Quality/Performance class reliably."
+    },
+    "mfg_x4_class": {
+      "scenario": {
+        "target_output_fps": 154.0,
+        "rtx5070_reference": "Cyberpunk 2077 RT Multi Frame Generation x4 = 154 FPS from 43 native",
+        "host_stage_candidates_fps": [
+          41.0,
+          60.0,
+          71.0,
+          89.0,
+          114.728
+        ],
+        "p150_shading_ms": 4.441,
+        "p150_frame_generation_ms_per_generated_frame": 3.0,
+        "generated_frames_per_source": 3
+      },
+      "source_plus_one_generated": {
+        "host_stage_fps": 114.728065,
+        "host_period_ms": 8.716263104411288,
+        "p150_ms_per_source_frame": 7.441,
+        "effective_source_fps": 114.728065,
+        "output_fps": 229.45613,
+        "device_limited": false,
+        "device_output_fps_ceiling": 268.781077812122
+      },
+      "host_candidates": {
+        "host_41fps": {
+          "host_stage_fps": 41.0,
+          "host_period_ms": 24.390243902439025,
+          "p150_ms_per_source_frame": 13.440999999999999,
+          "effective_source_fps": 41.0,
+          "output_fps": 164.0,
+          "device_limited": false,
+          "device_output_fps_ceiling": 297.5969049921881
+        },
+        "host_60fps": {
+          "host_stage_fps": 60.0,
+          "host_period_ms": 16.666666666666668,
+          "p150_ms_per_source_frame": 13.440999999999999,
+          "effective_source_fps": 60.0,
+          "output_fps": 240.0,
+          "device_limited": false,
+          "device_output_fps_ceiling": 297.5969049921881
+        },
+        "host_71fps": {
+          "host_stage_fps": 71.0,
+          "host_period_ms": 14.084507042253522,
+          "p150_ms_per_source_frame": 13.440999999999999,
+          "effective_source_fps": 71.0,
+          "output_fps": 284.0,
+          "device_limited": false,
+          "device_output_fps_ceiling": 297.5969049921881
+        },
+        "host_89fps": {
+          "host_stage_fps": 89.0,
+          "host_period_ms": 11.235955056179776,
+          "p150_ms_per_source_frame": 13.440999999999999,
+          "effective_source_fps": 74.39922624804703,
+          "output_fps": 297.5969049921881,
+          "device_limited": true,
+          "device_output_fps_ceiling": 297.5969049921881
+        },
+        "host_114.728fps": {
+          "host_stage_fps": 114.728,
+          "host_period_ms": 8.716268042674848,
+          "p150_ms_per_source_frame": 13.440999999999999,
+          "effective_source_fps": 74.39922624804703,
+          "output_fps": 297.5969049921881,
+          "device_limited": true,
+          "device_output_fps_ceiling": 297.5969049921881
+        }
+      },
+      "target_154fps_condition": "host G-Buffer stage >=41 FPS with P150 shade 4.441 ms + 3 x 3.0 ms generated frames = 13.441 ms per source frame (74.4 effective source FPS ceiling, 297.6 output FPS ceiling)",
+      "conclusion": "At a 41 FPS heavy-title host base, P150 can theoretically reach 164 FPS output; at 71+ FPS host base the device ceiling supports ~298 FPS. Real feasibility depends on a trained frame-generation network meeting the <=3.0 ms budget and acceptable latency/quality; measure on P150 silicon before claiming the MFG class."
+    }
+  },
+  "architecture_targets": {
+    "native_4k_min_fps": 60.0,
+    "dlss_performance_min_fps": 100.0,
+    "mfg_x4_min_fps": 154.0,
+    "host_stage_min_fps_for_100": 100.0,
+    "host_stage_min_fps_for_154_mfg": 41.0,
+    "p150_shading_stage_ms": 4.5,
+    "p150_generation_stage_ms": 3.0,
+    "p150_l1_p150_specific_budget_kib": 1500.0,
+    "target_cores": 120,
+    "target_geometry": "10x12, core 192x96, input 1920x1152, output 3840x2304 / display 3840x2160",
+    "required_measures": [
+      "real engine G-Buffer dump with motion vectors, depth, occlusion/reactive/UI masks",
+      "trained neural supersampling and frame generation networks within per-frame budgets",
+      "host G-Buffer stage >=100 FPS on the selected host GPU/iGPU or fallback base resolution",
+      "real P150 Tracy/tt_llk_perf utilization and latency measurement"
+    ]
+  }
+}

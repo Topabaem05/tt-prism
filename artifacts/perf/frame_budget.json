@@ -1,9 +1,11 @@
 {
-  "method": "NoC cycles from tt-npe synthetic workload; compute from explicit FLOP counts and numbered TFLOP/s assumptions; host frame from STK 1.5 native profile",
+  "method": "NoC cycles from tt-npe cyclic Halo and I/O workloads; compute from explicit FLOP counts and numbered TFLOP/s assumptions; PCIe I/O from assumed effective GB/s per profile; host reference from STK 1.5 native 1920x1200 profile; link utilization is cycle-weighted",
   "warnings": [
     "ttsim wall time is not real-silicon FPS and is never used in this budget.",
     "Per-core FPU TFLOP/s values are labelled assumptions; replace with measured Tensix GEMM estimator data when available.",
-    "NoC/strip-mining scheduling across multiple strips per core must be resolved for a production 3D pipeline; the NPE workload models the specified per-strip protocol."
+    "The cyclic multi-strip schedule is validated by the bit-exact Python model and the 4x4 ttsim Halo probe; the production BRISC/TRISC frame pipeline is still not wired end-to-end.",
+    "The STK host measurement is full RGB shading at 1920x1200; all profile host G-Buffer inputs are smaller in pixel count, so unscaled 8.716 ms is conservative for the host input pass. Pixel-scaled estimates are reported as an additional sensitivity, not a measured FPS claim.",
+    "PCIe I/O milliseconds use assumed effective bandwidth (24 GB/s SimMicro/WormholeN150, 50 GB/s BlackholeP150), not measured PCIe bandwidth."
   ],
   "profiles": {
     "SimMicro": {
@@ -41,11 +43,13 @@
         "assumption": "effective per-core FPU 1 or 8 TFLOP/s; no real-silicon clock claim"
       },
       "halo": {
-        "messages_per_strip": 792,
-        "bytes_per_strip": 150528,
-        "messages_per_frame": 1584,
-        "bytes_per_frame": 301056,
-        "at_60fps_MBps": 18.06336
+        "schedule": "cyclic multi-strip: strip=(step+core_gy)%S",
+        "horizontal_messages_per_frame": 1560,
+        "seed_messages_per_frame": 12,
+        "vertical_messages_per_frame": 24,
+        "messages_per_frame": 1596,
+        "bytes_per_frame": 201984,
+        "at_60fps_MBps": 12.11904
       },
       "pcie_io": {
         "assumed_effective_GBps": 24.0,
@@ -54,29 +58,41 @@
       "npe": {
         "available": true,
         "clock_ghz_assumption": 1.5,
-        "estimated_cycles": 19932,
-        "estimated_ms": 0.013288,
-        "congestion_free_cycles": 7491,
-        "overall_avg_link_util_pct": 24.392111156059244,
-        "noc0_link_util_pct": 24.23672480568735,
-        "noc1_link_util_pct": 24.54749750643073,
+        "estimated_cycles": 19176,
+        "estimated_ms": 0.012784,
+        "congestion_free_cycles": 7144,
+        "overall_avg_link_util_pct": 22.689467914781353,
+        "peak_component_avg_link_util_pct": 24.392111156059244,
+        "halo_peak_component_link_util_pct": 9.0,
+        "noc0_link_util_pct": 22.569242707008335,
+        "noc1_link_util_pct": 22.809693122554002,
         "dram_bw_util_pct": 73.84100310653983,
         "dram_bw_util_at_60fps_pct": 0.05183638418079096,
-        "noc_link_util_at_60fps_pct": 0.019447342382502914,
-        "budget_normalization_note": "utilization over a full 16.6 ms frame; the burst-window util above can exceed 100% and requires DMA/compute overlap or pacing"
+        "noc_link_util_at_60fps_pct": 0.01740372946935389,
+        "budget_normalization_note": "cycle-weighted utilization over a full 16.6 ms frame; the peak burst-window util above can exceed 100% and requires DMA/compute overlap or pacing"
       },
       "budget": {
         "target_frame_ms": 16.666666666666668,
         "host_igpu_sdd_ms": 3.0,
         "host_stk_native_measured_ms": 8.716263104411288,
+        "host_stk_native_resolution": [
+          1920,
+          1200
+        ],
+        "host_stk_reference_pixels": 2304000,
+        "host_stk_input_pixels": 65536,
+        "host_stk_input_pixel_fraction": 0.028444444444444446,
+        "host_stk_input_pixel_scaled_ms": 0.24792926163658777,
+        "host_stk_measurement_scope": "full RGB native frame at 1920x1200; profiles shade <=1920x1152 host G-Buffer input and TT upscales output",
         "stk_native_fps": 114.728065,
-        "serial_with_sdd_host_ms": 3.700050666666667,
-        "serial_with_stk_host_measured_ms": 9.416313771077954,
-        "serial_with_stk_host_margin_ms": 7.250352895588714,
+        "serial_with_sdd_host_ms": 3.6995466666666665,
+        "serial_with_stk_host_measured_ms": 9.415809771077955,
+        "serial_with_stk_host_scaled_ms": 0.9474759283032544,
+        "serial_with_stk_host_margin_ms": 7.250856895588713,
         "pipeline_stages_ms": {
           "host_igpu_stk_measured": 8.716263104411288,
           "pcie_dma": 0.17476266666666665,
-          "tensix_compute_plus_noc": 0.525288
+          "tensix_compute_plus_noc": 0.524784
         },
         "pipeline_throughput_ms": 8.716263104411288,
         "pipeline_headroom_ms": 7.95040356225538,
@@ -119,11 +135,13 @@
         "assumption": "effective per-core FPU 1 or 8 TFLOP/s; no real-silicon clock claim"
       },
       "halo": {
-        "messages_per_strip": 3696,
-        "bytes_per_strip": 1390592,
-        "messages_per_frame": 11088,
-        "bytes_per_frame": 4171776,
-        "at_60fps_MBps": 250.30656
+        "schedule": "cyclic multi-strip: strip=(step+core_gy)%S",
+        "horizontal_messages_per_frame": 10976,
+        "seed_messages_per_frame": 70,
+        "vertical_messages_per_frame": 112,
+        "messages_per_frame": 11158,
+        "bytes_per_frame": 1868160,
+        "at_60fps_MBps": 112.0896
       },
       "pcie_io": {
         "assumed_effective_GBps": 24.0,
@@ -132,29 +150,41 @@
       "npe": {
         "available": true,
         "clock_ghz_assumption": 1.5,
-        "estimated_cycles": 182234,
-        "estimated_ms": 0.12148933333333334,
-        "congestion_free_cycles": 87438,
-        "overall_avg_link_util_pct": 38.907808164721274,
-        "noc0_link_util_pct": 35.19519375962947,
-        "noc1_link_util_pct": 42.6204225698153,
+        "estimated_cycles": 177300,
+        "estimated_ms": 0.1182,
+        "congestion_free_cycles": 87450,
+        "overall_avg_link_util_pct": 38.372852110574755,
+        "peak_component_avg_link_util_pct": 38.907808164721274,
+        "halo_peak_component_link_util_pct": 19.41176470588235,
+        "noc0_link_util_pct": 34.88546524396828,
+        "noc1_link_util_pct": 41.86023897718341,
         "dram_bw_util_pct": 120.35456996968364,
         "dram_bw_util_at_60fps_pct": 0.8330847049645526,
-        "noc_link_util_at_60fps_pct": 0.28361302052359266,
-        "budget_normalization_note": "utilization over a full 16.6 ms frame; the burst-window util above can exceed 100% and requires DMA/compute overlap or pacing"
+        "noc_link_util_at_60fps_pct": 0.27214026716819617,
+        "budget_normalization_note": "cycle-weighted utilization over a full 16.6 ms frame; the peak burst-window util above can exceed 100% and requires DMA/compute overlap or pacing"
       },
       "budget": {
         "target_frame_ms": 16.666666666666668,
         "host_igpu_sdd_ms": 3.0,
         "host_stk_native_measured_ms": 8.716263104411288,
+        "host_stk_native_resolution": [
+          1920,
+          1200
+        ],
+        "host_stk_reference_pixels": 2304000,
+        "host_stk_input_pixels": 983040,
+        "host_stk_input_pixel_fraction": 0.4266666666666667,
+        "host_stk_input_pixel_scaled_ms": 3.7189389245488167,
+        "host_stk_measurement_scope": "full RGB native frame at 1920x1200; profiles shade <=1920x1152 host G-Buffer input and TT upscales output",
         "stk_native_fps": 114.728065,
-        "serial_with_sdd_host_ms": 7.662929333333333,
-        "serial_with_stk_host_measured_ms": 13.37919243774462,
-        "serial_with_stk_host_margin_ms": 3.287474228922047,
+        "serial_with_sdd_host_ms": 7.65964,
+        "serial_with_stk_host_measured_ms": 13.375903104411288,
+        "serial_with_stk_host_scaled_ms": 8.378578924548817,
+        "serial_with_stk_host_margin_ms": 3.29076356225538,
         "pipeline_stages_ms": {
           "host_igpu_stk_measured": 8.716263104411288,
           "pcie_dma": 2.62144,
-          "tensix_compute_plus_noc": 2.0414893333333337
+          "tensix_compute_plus_noc": 2.0382000000000002
         },
         "pipeline_throughput_ms": 8.716263104411288,
         "pipeline_headroom_ms": 7.95040356225538,
@@ -197,11 +227,13 @@
         "assumption": "effective per-core FPU 1 or 8 TFLOP/s; no real-silicon clock claim"
       },
       "halo": {
-        "messages_per_strip": 6528,
-        "bytes_per_strip": 2396160,
-        "messages_per_frame": 26112,
-        "bytes_per_frame": 9584640,
-        "at_60fps_MBps": 575.0784
+        "schedule": "cyclic multi-strip: strip=(step+core_gy)%S",
+        "horizontal_messages_per_frame": 25938,
+        "seed_messages_per_frame": 132,
+        "vertical_messages_per_frame": 192,
+        "messages_per_frame": 26262,
+        "bytes_per_frame": 3659136,
+        "at_60fps_MBps": 219.54816
       },
       "pcie_io": {
         "assumed_effective_GBps": 50.0,
@@ -210,29 +242,41 @@
       "npe": {
         "available": true,
         "clock_ghz_assumption": 1.5,
-        "estimated_cycles": 110286,
-        "estimated_ms": 0.073524,
-        "congestion_free_cycles": 52304,
-        "overall_avg_link_util_pct": 60.65950825339863,
-        "noc0_link_util_pct": 55.928106849274684,
-        "noc1_link_util_pct": 65.39090965751991,
+        "estimated_cycles": 105702,
+        "estimated_ms": 0.070468,
+        "congestion_free_cycles": 51410,
+        "overall_avg_link_util_pct": 59.296479860887956,
+        "peak_component_avg_link_util_pct": 60.65950825339863,
+        "halo_peak_component_link_util_pct": 16.17647023060947,
+        "noc0_link_util_pct": 54.6676917160021,
+        "noc1_link_util_pct": 63.92526800577123,
         "dram_bw_util_pct": 431.5364354697102,
         "dram_bw_util_at_60fps_pct": 1.7694719999999997,
-        "noc_link_util_at_60fps_pct": 0.2675957810893729,
-        "budget_normalization_note": "utilization over a full 16.6 ms frame; the burst-window util above can exceed 100% and requires DMA/compute overlap or pacing"
+        "noc_link_util_at_60fps_pct": 0.25071026057022316,
+        "budget_normalization_note": "cycle-weighted utilization over a full 16.6 ms frame; the peak burst-window util above can exceed 100% and requires DMA/compute overlap or pacing"
       },
       "budget": {
         "target_frame_ms": 16.666666666666668,
         "host_igpu_sdd_ms": 3.0,
         "host_stk_native_measured_ms": 8.716263104411288,
+        "host_stk_native_resolution": [
+          1920,
+          1200
+        ],
+        "host_stk_reference_pixels": 2304000,
+        "host_stk_input_pixels": 2211840,
+        "host_stk_input_pixel_fraction": 0.96,
+        "host_stk_input_pixel_scaled_ms": 8.367612580234836,
+        "host_stk_measurement_scope": "full RGB native frame at 1920x1200; profiles shade <=1920x1152 host G-Buffer input and TT upscales output",
         "stk_native_fps": 114.728065,
-        "serial_with_sdd_host_ms": 8.4646792,
-        "serial_with_stk_host_measured_ms": 14.180942304411289,
-        "serial_with_stk_host_margin_ms": 2.485724362255379,
+        "serial_with_sdd_host_ms": 8.4616232,
+        "serial_with_stk_host_measured_ms": 14.177886304411288,
+        "serial_with_stk_host_scaled_ms": 13.829235780234836,
+        "serial_with_stk_host_margin_ms": 2.4887803622553797,
         "pipeline_stages_ms": {
           "host_igpu_stk_measured": 8.716263104411288,
           "pcie_dma": 2.8311552,
-          "tensix_compute_plus_noc": 2.633524
+          "tensix_compute_plus_noc": 2.630468
         },
         "pipeline_throughput_ms": 8.716263104411288,
         "pipeline_headroom_ms": 7.95040356225538,

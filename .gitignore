@@ -10,4 +10,6 @@ test-output/
 generated/
 npe_timeline*
 artifacts/ttsim_render/
+artifacts/ttsim/halo_probe.json
+artifacts/ttsim/halo_multistrip_probe.json
 

@@ -338,6 +338,43 @@ must leave no pending waits after phase 4; any pending wait increments
 `deadlock_timeouts` and makes `run_frame` return false. Duplicate/missing
 semaphore counts are also an error. `last_alignment_errors` must stay zero.
 
+### Single-strip c8 working buffer and cyclic multi-strip schedule
+
+The portable reference model above allocates one padded buffer covering the
+whole core (`core_h+2` rows) for clarity. The device profile instead keeps one
+strip-sized `c_8` buffer `(strip_h+2)*(core_w+2)*64` bytes and processes
+`S = core_h / strip_h` strips per frame. Lockstep strip iteration (`s=0..S-1`)
+cannot source an internal strip boundary without a second halo buffer: when
+the south core is on strip `S-1`, its north neighbor still needs strip `S-2`'s
+last row, not the south core's first row.
+
+The implemented schedule removes that limit without changing the L1 budget.
+Core row `cy` processes strip `(step + cy) % S` at each step, so adjacent core
+rows differ in phase by one:
+
+1. Horizontal NoC1 exchange covers rows `1..strip_h`, plus row `strip_h+1`
+   when `s < S-1`. Row `strip_h+1` is prefetched from row 1 of the same core's
+   next strip; row 0 is never exchanged horizontally in this main phase.
+2. Vertical NoC0 exchange moves the full padded row only at shared core
+   boundaries: `s == 0` publishes row 1 to the north neighbor's bottom pad and
+   receives row `strip_h` into top pad; `s == S-1` publishes row `strip_h` to
+   the south neighbor's top pad and receives row 1 into bottom pad. All sends
+   precede semaphore waits, preserving the deadlock-free ordering.
+3. After sampling/consuming strip `s`, if `s < S-1`, copy the complete padded
+   row `strip_h` into row 0 for the next internal strip. At the top/bottom grid
+   edges the corresponding boundary clamps to the adjacent interior row.
+4. At the start of each frame, a core row whose first scheduled strip is
+   `s0 > 0` seeds row 0 from the last row of its own strip `s0-1` in that frame
+   and exchanges the two row-0 horizontal Halo cells. A global barrier separates
+   this seed exchange from step 0 so the reusable horizontal semaphores cannot
+   accumulate stale counts.
+
+The shared protocol helpers in `kernels/dataflow/noc_halo_protocol.hpp`
+implement this schedule. `sim/multistrip_halo_model.py` checks every padded cell
+against the clamp-to-edge reference for `S=1..4`, and the real `ttsim` Halo
+probe executes `S=2` on a 4x4 grid for 100 frames with the unchanged
+784,128-byte SimMicro CB footprint.
+
 ## 8. IGBuffer producers and Vulkan interop
 
 Header: `include/hyrender/igbuffer_producer.hpp` (and optional

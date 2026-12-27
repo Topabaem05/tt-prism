@@ -5,9 +5,10 @@
 // - Configures the eight tt-hyrender circular buffers on a 4x4 SimMicro grid
 //   and creates the four Halo semaphores plus a probe strip barrier.
 // - Launches kernels/dataflow/ttsim_halo_probe.cpp, which executes the shared
-//   noc_halo_protocol.hpp two-phase exchange for num_frames x 2 strips.
-// - Reads back eight corner/edge samples per core per strip from DRAM and
-//   compares them against the clamp-to-edge global reference on the CPU.
+//   noc_halo_protocol.hpp two-phase exchange for num_frames x S strips, where
+//   S = core_h / 32 and core row cy processes strip (step + cy) % S.
+// - Reads back twelve corner/edge/interior samples per core per strip from DRAM
+//   and compares them against the clamp-to-edge global reference on the CPU.
 
 #include <tt-metalium/workload/legacy/host_api.hpp>
 #include <tt-metalium/workload/legacy/kernel_types.hpp>
@@ -16,6 +17,7 @@
 #include <tt-metalium/data_formats/data_format.hpp>
 
 #include <array>
+#include <chrono>
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
@@ -37,17 +39,11 @@ constexpr uint32_t kGridX = 4u;
 constexpr uint32_t kGridY = 4u;
 constexpr uint32_t kGridCores = kGridX * kGridY;
 constexpr uint32_t kCoreW = 64u;
-// One 32-row strip per core isolates the 2D Halo protocol from intra-core
-// strip chaining. The circular-buffer budget is independent of core_h and is
-// therefore still the exact SimMicro 64x64-profile 784,128-byte map.
-constexpr uint32_t kCoreH = 32u;
 constexpr uint32_t kStripH = 32u;
-constexpr uint32_t kNumStrips = kCoreH / kStripH;
 constexpr uint32_t kTotalWidth = kGridX * kCoreW;
-constexpr uint32_t kTotalHeight = kGridY * kCoreH;
 constexpr uint32_t kStickBytes = 64u;
 constexpr uint32_t kOutputPageBytes = 64u;
-constexpr uint32_t kSamplesPerCoreStrip = 8u;
+constexpr uint32_t kSamplesPerCoreStrip = 12u;
 
 constexpr uint32_t kL1BlackholeBytes = 1536u * 1024u;
 constexpr uint32_t kL1WormholeBytes = 1464u * 1024u;
@@ -84,13 +80,19 @@ struct CbSpec {
                                         uint32_t core_gx,
                                         uint32_t core_gy,
                                         uint32_t strip,
-                                        uint32_t sample_index) {
-    constexpr uint32_t rows[kSamplesPerCoreStrip] = {0u, 0u, kStripH + 1u, kStripH + 1u,
-                                                      0u, kStripH + 1u, kStripH / 2u, kStripH / 2u};
-    constexpr uint32_t cols[kSamplesPerCoreStrip] = {0u, kCoreW + 1u, 0u, kCoreW + 1u,
-                                                      kCoreW / 2u, kCoreW / 2u, 0u, kCoreW + 1u};
+                                        uint32_t sample_index,
+                                        uint32_t core_h,
+                                        uint32_t total_height) {
+    constexpr uint32_t rows[kSamplesPerCoreStrip] = {
+        0u, 0u, kStripH + 1u, kStripH + 1u,
+        0u, kStripH + 1u, kStripH / 2u, kStripH / 2u,
+        kStripH / 2u, 1u, kStripH, 1u};
+    constexpr uint32_t cols[kSamplesPerCoreStrip] = {
+        0u, kCoreW + 1u, 0u, kCoreW + 1u,
+        kCoreW / 2u, kCoreW / 2u, 0u, kCoreW + 1u,
+        kCoreW / 2u, 1u, kCoreW, kCoreW + 1u};
     int32_t gx = static_cast<int32_t>(core_gx * kCoreW) + static_cast<int32_t>(cols[sample_index]) - 1;
-    int32_t gy = static_cast<int32_t>(core_gy * kCoreH + strip * kStripH) +
+    int32_t gy = static_cast<int32_t>(core_gy * core_h + strip * kStripH) +
                  static_cast<int32_t>(rows[sample_index]) - 1;
     if (gx < 0) {
         gx = 0;
@@ -101,32 +103,45 @@ struct CbSpec {
     if (gx >= static_cast<int32_t>(kTotalWidth)) {
         gx = static_cast<int32_t>(kTotalWidth) - 1;
     }
-    if (gy >= static_cast<int32_t>(kTotalHeight)) {
-        gy = static_cast<int32_t>(kTotalHeight) - 1;
+    if (gy >= static_cast<int32_t>(total_height)) {
+        gy = static_cast<int32_t>(total_height) - 1;
     }
     return pixel_value(frame, static_cast<uint32_t>(gx), static_cast<uint32_t>(gy));
 }
 
 void write_json(const std::filesystem::path& path,
                 uint32_t frames,
+                uint32_t core_h,
                 const std::vector<uint32_t>& words,
                 uint64_t samples_checked,
                 uint64_t mismatches,
                 bool max_l1,
                 const std::array<CbSpec, 8>& cb_specs,
-                uint32_t l1_total) {
+                uint32_t l1_total,
+                double host_elapsed_ms) {
     if (path.empty()) {
         return;
     }
     const char* sim_path = std::getenv("TT_METAL_SIMULATOR");
     const char* runtime_root = std::getenv("TT_METAL_RUNTIME_ROOT");
-    const uint32_t strips_total = frames * kNumStrips;
-    const uint64_t horizontal_msgs_per_strip = 2ull * (kGridX - 1u) * kGridY * kStripH;
-    const uint64_t vertical_msgs_per_strip = 2ull * kGridX * (kGridY - 1u);
-    const uint64_t messages_per_strip = horizontal_msgs_per_strip + vertical_msgs_per_strip;
-    const uint64_t bytes_per_strip =
-        horizontal_msgs_per_strip * kStickBytes +
-        vertical_msgs_per_strip * (kCoreW + 2u) * kStickBytes;
+    const uint32_t num_strips = core_h / kStripH;
+    const uint32_t total_height = kGridY * core_h;
+    const uint32_t strips_total = frames * num_strips;
+    uint32_t seeded_rows = 0u;
+    for (uint32_t cy = 0u; cy < kGridY; ++cy) {
+        if ((cy % num_strips) != 0u) {
+            ++seeded_rows;
+        }
+    }
+    const uint64_t horizontal_msgs_per_frame =
+        2ull * (kGridX - 1u) * kGridY * (kStripH * num_strips + (num_strips - 1u));
+    const uint64_t seed_msgs_per_frame = 2ull * (kGridX - 1u) * seeded_rows;
+    const uint64_t vertical_msgs_per_frame = 2ull * kGridX * (kGridY - 1u);
+    const uint64_t messages_per_frame =
+        horizontal_msgs_per_frame + seed_msgs_per_frame + vertical_msgs_per_frame;
+    const uint64_t bytes_per_frame =
+        (horizontal_msgs_per_frame + seed_msgs_per_frame) * kStickBytes +
+        vertical_msgs_per_frame * (kCoreW + 2u) * kStickBytes;
 
     std::ofstream out(path, std::ios::trunc);
     if (!out) {
@@ -137,14 +152,22 @@ void write_json(const std::filesystem::path& path,
         << "  \"tt_metal_version\": \"0.85.0\",\n"
         << "  \"tt_metal_simulator\": \"" << (sim_path ? sim_path : "") << "\",\n"
         << "  \"tt_metal_runtime_root\": \"" << (runtime_root ? runtime_root : "") << "\",\n"
-        << "  \"profile\": \"" << (max_l1 ? "BlackholeP150_L1" : "SimMicro") << "\",\n"
+        << "  \"profile\": \""
+        << (max_l1 ? "SimMicro_Halo_P150_CB_Allocation" : "SimMicro") << "\",\n"
         << "  \"l1_profile\": \"" << (max_l1 ? "BlackholeP150" : "SimMicro") << "\",\n"
-        << "  \"halo_probe_mode\": \"single-strip-per-core\",\n"
+        << "  \"halo_geometry_profile\": \"SimMicro\",\n"
+        << "  \"l1_profile_note\": \""
+        << (max_l1 ? "full P150 CB allocation accepted; Halo compute geometry remains 4x4 SimMicro 64-wide"
+                   : "SimMicro 4x4 64-wide Halo geometry and CB allocation") << "\",\n"
+        << "  \"halo_probe_mode\": \""
+        << (num_strips == 1u ? "single-strip-per-core" : "cyclic-multi-strip") << "\",\n"
+        << "  \"cyclic_phase\": \"strip=(step+core_gy)%strips_per_frame\",\n"
         << "  \"grid\": [" << kGridX << ", " << kGridY << "],\n"
-        << "  \"core_shape\": [" << kCoreW << ", " << kCoreH << "],\n"
+        << "  \"core_shape\": [" << kCoreW << ", " << core_h << "],\n"
+        << "  \"total_shape\": [" << kTotalWidth << ", " << total_height << "],\n"
         << "  \"strip_h\": " << kStripH << ",\n"
         << "  \"frames\": " << frames << ",\n"
-        << "  \"strips_per_frame\": " << kNumStrips << ",\n"
+        << "  \"strips_per_frame\": " << num_strips << ",\n"
         << "  \"strips_total\": " << strips_total << ",\n"
         << "  \"l1_cb_total_bytes\": " << l1_total << ",\n"
         << "  \"l1_cb_total_kib\": " << std::fixed << std::setprecision(3)
@@ -162,12 +185,20 @@ void write_json(const std::filesystem::path& path,
     }
     out << "  ],\n"
         << "  \"semaphores\": [\"sem_north\", \"sem_south\", \"sem_east\", \"sem_west\", \"barrier_arrive\", \"barrier_release\"],\n"
-        << "  \"noc_protocol\": \"two-phase orthogonal sweep; horizontal NoC1, vertical NoC0\",\n"
-        << "  \"noc_messages_expected\": " << (messages_per_strip * strips_total) << ",\n"
-        << "  \"noc_bytes_expected\": " << (bytes_per_strip * strips_total) << ",\n"
+        << "  \"noc_protocol\": \"cyclic two-phase orthogonal sweep; horizontal NoC1, vertical NoC0\",\n"
+        << "  \"counted_traffic\": \"Halo payload writes only; semaphore atomics, barrier messages and 64B sample exports are excluded\",\n"
+        << "  \"halo_payload_messages_per_frame\": " << messages_per_frame << ",\n"
+        << "  \"halo_payload_bytes_per_frame\": " << bytes_per_frame << ",\n"
+        << "  \"halo_payload_messages_expected\": " << (messages_per_frame * frames) << ",\n"
+        << "  \"halo_payload_bytes_expected\": " << (bytes_per_frame * frames) << ",\n"
         << "  \"halo_samples_checked\": " << samples_checked << ",\n"
         << "  \"halo_mismatches\": " << mismatches << ",\n"
+        << "  \"sample_words_per_page\": " << kSamplesPerCoreStrip << ",\n"
+        << "  \"sample_page_padding_words_zeroed\": "
+        << (kOutputPageBytes / sizeof(uint32_t) - kSamplesPerCoreStrip) << ",\n"
         << "  \"readback_words\": " << words.size() << ",\n"
+        << "  \"host_elapsed_ms\": " << std::fixed << std::setprecision(3)
+        << host_elapsed_ms << ",\n"
         << "  \"completed\": " << (mismatches == 0u ? "true" : "false") << "\n"
         << "}\n";
 }
@@ -177,6 +208,7 @@ void write_json(const std::filesystem::path& path,
 int main(int argc, char** argv) {
     try {
         uint32_t frames = 1u;
+        uint32_t core_h = kStripH;
         bool max_l1 = false;
         std::filesystem::path kernel_path =
             "/workspace/kernels/dataflow/ttsim_halo_probe.cpp";
@@ -193,6 +225,8 @@ int main(int argc, char** argv) {
             };
             if (arg == "--frames") {
                 frames = static_cast<uint32_t>(std::stoul(next()));
+            } else if (arg == "--core-h") {
+                core_h = static_cast<uint32_t>(std::stoul(next()));
             } else if (arg == "--kernel") {
                 kernel_path = next();
             } else if (arg == "--json-out") {
@@ -202,7 +236,7 @@ int main(int argc, char** argv) {
             } else if (arg == "--max-l1-profile") {
                 max_l1 = true;
             } else if (arg == "--help" || arg == "-h") {
-                std::cout << "usage: ttsim_halo_verify [--frames N] [--kernel PATH] "
+                std::cout << "usage: ttsim_halo_verify [--frames N] [--core-h N] [--kernel PATH] "
                              "[--json-out FILE] [--raw-out FILE]\n";
                 return 0;
             } else {
@@ -212,9 +246,16 @@ int main(int argc, char** argv) {
         if (frames == 0u) {
             throw std::runtime_error("--frames must be >= 1");
         }
+        if (core_h < kStripH || (core_h % kStripH) != 0u) {
+            throw std::runtime_error("--core-h must be a positive multiple of 32");
+        }
+        const uint32_t num_strips = core_h / kStripH;
+        const uint32_t total_height = kGridY * core_h;
         if (!std::filesystem::is_regular_file(kernel_path)) {
             throw std::runtime_error("kernel source not found: " + kernel_path.string());
         }
+
+        const auto host_start = std::chrono::steady_clock::now();
 
         std::shared_ptr<distributed::MeshDevice> mesh_device =
             distributed::MeshDevice::create_unit_mesh(0);
@@ -231,7 +272,8 @@ int main(int argc, char** argv) {
         for (const auto& cb : cb_specs) {
             l1_total += cb.bytes;
         }
-        if (l1_total > kL1BudgetBytes || l1_total > kL1BlackholeBytes) {
+        if (l1_total > kL1BudgetBytes || l1_total > kL1BlackholeBytes ||
+            l1_total > kL1WormholeBytes) {
             throw std::runtime_error("L1 circular-buffer budget exceeded");
         }
 
@@ -262,7 +304,7 @@ int main(int argc, char** argv) {
                 .noc = tt_metal::NOC::RISCV_1_default});
 
         const uint64_t page_count =
-            static_cast<uint64_t>(frames) * kNumStrips * kGridCores;
+            static_cast<uint64_t>(frames) * num_strips * kGridCores;
         const uint64_t output_bytes = page_count * kOutputPageBytes;
         distributed::DeviceLocalBufferConfig dram_config{
             .page_size = kOutputPageBytes,
@@ -324,15 +366,13 @@ int main(int argc, char** argv) {
             args[18] = core;
             args[19] = cx;
             args[20] = cy;
-            args[21] = self.x;
-            args[22] = self.y;
             args[23] = frames;
-            args[24] = kNumStrips;
-            args[25] = kCoreH;
+            args[24] = num_strips;
+            args[25] = core_h;
             args[26] = kGridX;
             args[27] = kGridY;
             args[28] = kTotalWidth;
-            args[29] = kTotalHeight;
+            args[29] = total_height;
             args[30] = output_addr;
             args[31] = static_cast<uint32_t>(CBIndex::c_17);
             for (uint32_t i = 0u; i < kGridCores; ++i) {
@@ -358,16 +398,16 @@ int main(int argc, char** argv) {
             ++mismatches;
         } else {
             for (uint32_t frame = 0u; frame < frames; ++frame) {
-                for (uint32_t strip = 0u; strip < kNumStrips; ++strip) {
+                for (uint32_t strip = 0u; strip < num_strips; ++strip) {
                     for (uint32_t core = 0u; core < kGridCores; ++core) {
-                        const uint64_t page = (static_cast<uint64_t>(frame) * kNumStrips + strip) *
+                        const uint64_t page = (static_cast<uint64_t>(frame) * num_strips + strip) *
                                                   kGridCores +
                                               core;
                         const uint32_t cx = core % kGridX;
                         const uint32_t cy = core / kGridX;
                         for (uint32_t sample = 0u; sample < kSamplesPerCoreStrip; ++sample) {
                             const uint32_t expected =
-                                reference_sample(frame, cx, cy, strip, sample);
+                                reference_sample(frame, cx, cy, strip, sample, core_h, total_height);
                             const uint32_t got = words[page * (kOutputPageBytes / sizeof(uint32_t)) + sample];
                             ++samples_checked;
                             if (got != expected) {
@@ -385,7 +425,10 @@ int main(int argc, char** argv) {
             }
         }
 
-        write_json(json_path, frames, words, samples_checked, mismatches, max_l1, cb_specs, l1_total);
+        const double host_elapsed_ms =
+            std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - host_start).count();
+        write_json(json_path, frames, core_h, words, samples_checked, mismatches,
+                   max_l1, cb_specs, l1_total, host_elapsed_ms);
         if (!raw_path.empty()) {
             std::ofstream raw(raw_path, std::ios::binary | std::ios::trunc);
             if (!raw) {
@@ -395,17 +438,23 @@ int main(int argc, char** argv) {
                       static_cast<std::streamsize>(words.size() * sizeof(uint32_t)));
         }
 
-        const uint64_t messages =
-            (2ull * (kGridX - 1u) * kGridY * kStripH + 2ull * kGridX * (kGridY - 1u)) *
-            kNumStrips * frames;
-        const double wall_note = 0.0;
-        (void)wall_note;
-
+        uint32_t seeded_rows = 0u;
+        for (uint32_t cy = 0u; cy < kGridY; ++cy) {
+            if ((cy % num_strips) != 0u) {
+                ++seeded_rows;
+            }
+        }
+        const uint64_t messages_per_frame =
+            2ull * (kGridX - 1u) * kGridY * (kStripH * num_strips + (num_strips - 1u)) +
+            2ull * (kGridX - 1u) * seeded_rows +
+            2ull * kGridX * (kGridY - 1u);
+        const uint64_t messages = messages_per_frame * frames;
         std::cout << "ttsim Halo probe: SimMicro 4x4, " << frames << " frame(s), "
-                  << (frames * kNumStrips) << " strip(s), L1 CB " << l1_total << " B/core"
+                  << (frames * num_strips) << " strip(s), core_h=" << core_h
+                  << ", L1 CB " << l1_total << " B/core"
                   << (max_l1 ? " (BlackholeP150 L1 profile)" : " (SimMicro L1 profile)") << '\n';
         std::cout << "halo_samples_checked=" << samples_checked << " mismatches=" << mismatches
-                  << " noc_messages=" << messages << '\n';
+                  << " halo_payload_messages=" << messages << '\n';
         mesh_device->close();
         if (mismatches == 0u) {
             std::cout << "PASS: ttsim Halo protocol\n";

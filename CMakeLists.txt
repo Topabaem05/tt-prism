@@ -69,6 +69,16 @@ if(BUILD_TESTING)
         set_tests_properties(gate_g2 PROPERTIES
             ENVIRONMENT "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}")
     endif()
+
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/sim/multistrip_halo_model.py" AND Python3_Interpreter_FOUND)
+        set(HYRENDER_MODEL_PYTHON "${Python3_EXECUTABLE}")
+        if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.venv/bin/python")
+            set(HYRENDER_MODEL_PYTHON "${CMAKE_CURRENT_SOURCE_DIR}/.venv/bin/python")
+        endif()
+        add_test(NAME gate_multistrip_model
+            COMMAND "${HYRENDER_MODEL_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/sim/multistrip_halo_model.py" --frames 100
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+    endif()
 endif()
 
 install(TARGETS hyrender hyrender_cli hyrender_pack_weights

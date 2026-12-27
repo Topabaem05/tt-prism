@@ -11,11 +11,23 @@ unchanged; this is the optional simulator proof pipeline.
   UNPACK, MATH and PACK all printed their responses.
 * The shared two-phase Halo protocol in kernels/dataflow/noc_halo_protocol.hpp
   ran on 16 Tensix cores (4x4 physical cores selected through logical-worker
-  mapping) for 100 frames. The run had 12,800 corner/edge samples checked,
-  zero mismatches, 79,200 NoC messages, and no hang.
+  mapping). The single-strip 100-frame run checked 19,200 corner/edge/interior
+  samples with zero mismatches and 79,200 Halo payload writes. The cyclic multi-strip
+  run (4x4, 64x64 cores, S=2, 100 frames = 200 strip executions) used the same
+  c_8 buffer and completed with 38,400 samples, zero mismatches, 159,600 NoC
+  payload writes and 20,198,400 payload bytes without a hang. These counters
+  cover Halo payload writes only; semaphore atomics, barrier messages and the
+  64-byte sample-export writes are excluded (the 48-byte sample payload is
+  zero-padded to a deterministic 64-byte page).
 * The BlackholeP150 maximum CB set (1,287,936 B = 1,257.75 KiB per core) was
-  configured with CreateCircularBuffer and executed on ttsim with zero sample
-  mismatches.
+  configured with CreateCircularBuffer and executed the 2-strip cyclic probe on
+  ttsim with zero sample mismatches. That run validates full CB allocation
+  acceptance; the Halo compute geometry remains 4x4 SimMicro (64-wide), and
+  the JSON records that geometry scope separately.
+* sim/multistrip_halo_model.py verified every padded cell, not only exported
+  samples, for S=1, S=2, S=3 and S=4 cyclic schedules over 100 frames with 0
+  mismatches and exact NoC message counts (4x4/64x64/S=2: 7,180,800 cells,
+  159,600 messages).
 * The production BRISC ingress/egress source JIT-compiled and returned in a
   zero-strip compile smoke. The production TRISC neural shade/SR compute
   source JIT-compiled on all TRISC threads and returned with zero microbatches.
@@ -33,14 +45,20 @@ From the repository root on the Mac with docker --context colima-ttsim
 available:
 
     ./scripts/run_ttsim.sh
+    # optional short smoke:
+    ./scripts/run_ttsim.sh --halo-frames 2 --halo-multistrip-frames 2
     ./scripts/run_ttsim.sh --render-input-dir .cache/stk_trace/gbuf128 \
       --render-width 128 --render-height 72 --render-max-frames 180 \
       --render-out-dir artifacts/ttsim_render
 
 The run_ttsim.sh script checks or builds the derived image, downloads the
 official tt-metalium-dev/examples 0.85.0 packages needed for host headers, and
-runs the Halo/L1/BRISC/TRISC smokes. The container mounts the project, headers,
+runs the single-strip, cyclic multi-strip and L1 Halo probes plus the
+BRISC/TRISC smokes. The container mounts the project, headers,
 libttsim_bh.so and the warm tento-tt-metal-cache Docker volume.
+The default run writes artifacts/ttsim/halo_probe.json and
+halo_multistrip_probe.json; the curated committed copies are named
+halo_100_frames.json and halo_multistrip_100_frames.json.
 
 tt-npe is built and run with:
 
@@ -105,18 +123,41 @@ is a functional simulator and is never treated as a real FPS measurement.
 
 ## tt-npe communication and frame budget
 
-The synthetic tt-npe Halo workload models the horizontal NoC1 column sweep and
-the vertical NoC0 full-row transfer per strip (8,192-byte packets plus a
-remainder where needed). The I/O workload models one DRAM shard read and one
-RGB+hidden write per core per frame. Results are in
-artifacts/perf/ttnpe_results.json and the budget table is in
+The synthetic tt-npe Halo workload models the cyclic multi-strip schedule
+step by step. Horizontal NoC1 transfers cover rows 1..32, plus the prefetched
+row 33 when s < S-1; vertical NoC0 full-row transfers happen only at shared
+core boundaries (s=0 and s=S-1). Each step's horizontal and vertical phases are
+run as separate serial NPE workloads to mirror kernel ordering, and the
+one-row frame-boundary seed is its own serial workload. Because the probe
+kernel inserts a global barrier after each step, the NPE cycle estimates of
+the serialized phase workloads are summed for one frame. The I/O workload
+models one DRAM shard read and one RGB+hidden write per core per frame.
+Results are in artifacts/perf/ttnpe_results.json and the budget table is in
 artifacts/perf/frame_budget.md.
 
-| Profile | Halo mean link util | Burst DRAM util | DRAM util at 16.6 ms | Serial budget (STK host) | Pipeline max |
-|---|---:|---:|---:|---:|---:|
-| SimMicro | 24.39% | 73.84% | 0.05% | 9.416 ms | 8.716 ms |
-| WormholeN150 | 38.91% | 120.35% | 0.83% | 13.379 ms | 8.716 ms |
-| BlackholeP150 | 60.66% | 431.54% | 1.77% | 14.181 ms | 8.716 ms |
+Compared with the earlier per-strip-multiplied assumption, the exact cyclic
+schedule reduces Halo traffic and time materially (the seed adds only 0.6-0.8%
+messages, while vertical full-row transfers drop from every strip to once per
+core row pair per frame):
+
+| Profile | Halo cycles/frame (old -> cyclic) | Halo bytes/frame (old -> cyclic) | NoC mean link util | Burst DRAM util | DRAM util at 16.6 ms | Serial budget (STK host) | Pipeline max |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| SimMicro | 2,382 -> 1,626 (-31.7%) | 301,056 -> 201,984 (-32.9%) | 22.69% | 73.84% | 0.05% | 9.416 ms | 8.716 ms |
+| WormholeN150 | 9,186 -> 4,252 (-53.7%) | 4,171,776 -> 1,868,160 (-55.2%) | 38.37% | 120.35% | 0.83% | 13.376 ms | 8.716 ms |
+| BlackholeP150 | 7,776 -> 3,192 (-59.0%) | 9,584,640 -> 3,659,136 (-61.8%) | 59.30% | 431.54% | 1.77% | 14.178 ms | 8.716 ms |
+
+The NoC utilization column is cycle-weighted over the serialized Halo phase
+workloads and frame I/O (`sum(util_i * cycles_i) / total_cycles`), so the I/O
+component dominates it. Peak component utilizations and peak burst link
+utilizations remain in the JSON.
+
+The host STK measurement is full RGB shading at 1920x1200. All profile host
+G-Buffer inputs are at or below that pixel count (SimMicro 2.84%, Wormhole
+42.67%, BlackholeP150 96.00%), so using the unscaled 8.716 ms is conservative
+for the host input pass; output resolution is produced by the TT 2x upscale.
+`frame_budget.json` also records pixel-scaled sensitivities. PCIe I/O time in
+the table is an explicit assumed-bandwidth model (24 GB/s SimMicro/Wormhole,
+50 GB/s BlackholeP150), not a measured PCIe result.
 
 The burst DRAM column is normalized over tt-npe's short NOC-limited simulation
 window and can exceed 100%; it is a pacing/overlap warning, not a sustained
@@ -126,19 +167,23 @@ profiles. Compute budget numbers use an explicit 0.5M-MAC/px dense model and
 
 ## Deliberate boundaries
 
-* The actual ttsim Halo probe uses one 32-row strip per core (4x4, 64x32) to
-  isolate the two-phase protocol from intra-core strip chaining. A first
-  attempt with core_h=64 exposed an architectural issue in the original
-  strip-mining schedule: a 32-row c8 buffer cannot source the next strip's
-  boundary row inside the same core when all cores iterate strips in lockstep.
-  The production multi-strip cross-core handoff remains to be designed and
-  tested; the local reference model still validates the 64x64 100-frame seam
-  case independently.
+* The original lockstep strip schedule could not source an internal strip
+  boundary from a single 34-row c8 buffer. That issue is resolved by the cyclic
+  schedule implemented in noc_halo_protocol.hpp and validated on ttsim:
+  core row cy processes strip (step+cy)%S; internal boundaries use a padded
+  row-H carry and row-H+1 prefetch, while shared core boundaries exchange rows
+  only when the north core is on S-1 and the south core is on 0. A frame-start
+  row-0 seed covers cores whose first cyclic strip is > 0. The real ttsim probe
+  exercises 4x4/S=2 (64x64); S=3 and S=4 are covered by the exhaustive model.
 * The 180-frame image/quality run executes the arithmetic through TT-NN
   operators on ttsim, while the production TRISC kernel is separately
   JIT-compiled. Wiring the full production BRISC/TRISC pipeline to the same
-  frame buffers is the next integration step; the BRISC full DMA path was not
-  exercised in the zero-strip compile smoke.
+  frame buffers is the next integration step. At present
+  `nrisc_noc_halo_sync.cpp` invokes one strip per call with the original
+  non-cyclic vertical helper, and `brisc_ingress_egress.cpp` iterates strips
+  0..S-1; the cyclic schedule is in the shared header and the validated ttsim
+  probe. The NPE serial phase/step model therefore describes the probe
+  schedule, not an already-executing production pipeline.
 * BRISC/NRISC/TRISC source files target TT-Metal 0.85.0 include paths and APIs;
   the older SDD snippets used compute_kernel_api/... paths, which do not match
   the installed 0.85.0 kernel layout.
@@ -148,6 +193,9 @@ profiles. Compute budget numbers use an explicit 0.5M-MAC/px dense model and
 ## Artifacts
 
 * artifacts/ttsim/halo_100_frames.json - 100-frame Halo probe report.
+* artifacts/ttsim/halo_multistrip_100_frames.json - 100-frame cyclic 64x64/S=2
+  Halo probe report (38,400 samples, 0 mismatches).
+* artifacts/ttsim/multistrip_model.json - padded-cell model results for S=1..4.
 * artifacts/ttsim/l1_max_profile.json - 1,257.75 KiB L1 allocation report.
 * artifacts/stk15/ttsim_render_summary.json - aggregate 180-frame TT-NN metrics.
 * artifacts/stk15/ttsim_render_report_180_frames.json - per-frame metrics.

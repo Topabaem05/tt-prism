@@ -3,6 +3,8 @@
 #
 # Default:
 #   ./scripts/run_ttsim.sh
+# Single-strip / cyclic 64x64 multi-strip frame counts:
+#   ./scripts/run_ttsim.sh --halo-frames 100 --halo-multistrip-frames 100
 # Render a replay frame directory with TT-NN on ttsim:
 #   ./scripts/run_ttsim.sh --render-input-dir .cache/stk_trace/gbuf128 \
 #     --render-width 128 --render-height 72 --render-max-frames 6
@@ -14,6 +16,7 @@ docker_context="${HYRENDER_DOCKER_CONTEXT:-colima-ttsim}"
 base_image="${HYRENDER_TTSIM_BASE_IMAGE:-tento-worldsim-ttsim:local}"
 image="${HYRENDER_TTSIM_IMAGE:-tt-hyrender-ttsim:0.85.0}"
 halo_frames=100
+halo_multistrip_frames=100
 render_input_dir=""
 render_max_frames=0
 render_width=128
@@ -24,15 +27,26 @@ weights_rel="sim/reference_weights.bfp8"
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --halo-frames) halo_frames="$2"; shift 2 ;;
+        --halo-multistrip-frames) halo_multistrip_frames="$2"; shift 2 ;;
         --render-input-dir) render_input_dir="$2"; shift 2 ;;
         --render-max-frames) render_max_frames="$2"; shift 2 ;;
         --render-width) render_width="$2"; shift 2 ;;
         --render-height) render_height="$2"; shift 2 ;;
         --render-out-dir) render_out_dir="$2"; shift 2 ;;
         --weights) weights_rel="$2"; shift 2 ;;
-        --help|-h) sed -n '2,9p' "$0"; exit 0 ;;
+        --help|-h) sed -n '2,12p' "$0"; exit 0 ;;
         *) echo "unknown argument: $1" >&2; exit 2 ;;
     esac
+done
+
+for numeric_value in \
+    "${halo_frames}" "${halo_multistrip_frames}" "${render_max_frames}" \
+    "${render_width}" "${render_height}"
+do
+    if [[ ! "${numeric_value}" =~ ^[0-9]+$ ]]; then
+        echo "numeric argument expected, got: ${numeric_value}" >&2
+        exit 2
+    fi
 done
 
 docker_cmd=(docker)
@@ -103,15 +117,26 @@ container_script='set -e
 P=/usr/local/lib/python3.12/dist-packages/ttnn
 build_tool() {
     local src="$1" out="$2"
+    shift 2
+    local need_build=0
     if [ ! -x "$out" ] || [ "$src" -nt "$out" ]; then
+        need_build=1
+    fi
+    for dep in "$@"; do
+        if [ -e "$dep" ] && [ "$dep" -nt "$out" ]; then
+            need_build=1
+        fi
+    done
+    if [ "$need_build" -eq 1 ]; then
         g++ -std=c++20 -O2 -DSPDLOG_FMT_EXTERNAL -DFMT_HEADER_ONLY -I/workspace/ttdev/usr/include "$src" -o "$out" -L$P/build/lib -Wl,-rpath,$P/build/lib -ltt_metal -ltt_stl -ltt-umd -ltracy -lfmt -lpthread -latomic -ldl
     fi
 }
-build_tool /workspace/sim/ttsim_halo_verify.cpp /workspace/build/ttsim_halo_verify
+build_tool /workspace/sim/ttsim_halo_verify.cpp /workspace/build/ttsim_halo_verify /workspace/kernels/dataflow/noc_halo_protocol.hpp /workspace/kernels/dataflow/ttsim_halo_probe.cpp
 build_tool /workspace/sim/ttsim_compute_compile.cpp /workspace/build/ttsim_compute_compile
 build_tool /workspace/sim/ttsim_brisc_compile.cpp /workspace/build/ttsim_brisc_compile
 timeout 240 /workspace/build/ttsim_halo_verify --frames '"${halo_frames}"' --kernel /workspace/kernels/dataflow/ttsim_halo_probe.cpp --json-out /workspace/artifacts/ttsim/halo_probe.json
-timeout 120 /workspace/build/ttsim_halo_verify --frames 1 --max-l1-profile --kernel /workspace/kernels/dataflow/ttsim_halo_probe.cpp --json-out /workspace/artifacts/ttsim/l1_max_profile.json
+timeout 300 /workspace/build/ttsim_halo_verify --frames '"${halo_multistrip_frames}"' --core-h 64 --kernel /workspace/kernels/dataflow/ttsim_halo_probe.cpp --json-out /workspace/artifacts/ttsim/halo_multistrip_probe.json
+timeout 120 /workspace/build/ttsim_halo_verify --frames 1 --core-h 64 --max-l1-profile --kernel /workspace/kernels/dataflow/ttsim_halo_probe.cpp --json-out /workspace/artifacts/ttsim/l1_max_profile.json
 timeout 120 /workspace/build/ttsim_compute_compile --kernel /workspace/kernels/compute/trisc_neural_shade_sr.cpp
 timeout 120 /workspace/build/ttsim_brisc_compile --kernel /workspace/kernels/dataflow/brisc_ingress_egress.cpp
 '"${render_block}"

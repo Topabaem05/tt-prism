@@ -5,10 +5,15 @@ verification run on 2026-12-27. They are committed as small evidence files;
 raw STK frames, TT-Metal module caches and source checkouts stay under .cache
 and are ignored.
 
-The ttsim Halo probe report covers 100 frames on a 4x4 physical-core subset
-with a single 32-row strip per core, 12,800 checked Halo samples and zero
+The ttsim Halo probe reports cover 100 frames on a 4x4 physical-core subset:
+the single-strip case checks 19,200 Halo samples, and the cyclic 64x64/S=2
+case checks 200 strip executions / 38,400 Halo samples (159,600 Halo payload
+writes; semaphore/barrier/sample-export traffic is excluded), both with zero
 mismatches. The L1 report configures the full BlackholeP150 CB set
-(1,287,936 bytes per core) and completes the same Halo sample check.
+(1,287,936 bytes per core) and runs the 2-strip cyclic Halo check with 0
+mismatches while retaining the 64-wide SimMicro Halo geometry.
+`multistrip_model.json` records the exhaustive padded-cell model checks for
+S=1..4.
 
 The stk15 directory contains the SuperTuxKart 1.5 60 FPS trace summary,
 contact sheet, per-frame ttsim output PNGs and two side-by-side MP4 clips.
@@ -17,7 +22,8 @@ The input is a screen-space proxy G-Buffer because the stock STK 1.5 release
 does not expose engine depth/normal buffers; this limitation is recorded in
 the trace manifest and docs/ttsim_verification.md.
 
-The perf directory contains official tt-npe synthetic workload results and the
-derived frame-time budget. Burst-window DRAM utilization can exceed 100%;
+The perf directory contains official tt-npe synthetic workload results for the
+cyclic multi-strip Halo traffic and frame I/O, plus the derived frame-time
+budget. Burst-window DRAM utilization can exceed 100%;
 the 16.6 ms-normalized utilization and the stated TFLOP/s assumptions should be
 used when reading the budget table.

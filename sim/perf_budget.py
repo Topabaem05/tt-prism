@@ -11,6 +11,9 @@ from typing import Any, Optional
 FRAME_BUDGET_MS = 1000.0 / 60.0
 STK_NATIVE_FPS = 114.728065  # SuperTuxKart 1.5 profile log, Apple M5 Pro, 1920x1200 OpenGL
 STK_FRAME_MS = 1000.0 / STK_NATIVE_FPS
+STK_NATIVE_WIDTH = 1920
+STK_NATIVE_HEIGHT = 1200
+STK_NATIVE_PIXELS = STK_NATIVE_WIDTH * STK_NATIVE_HEIGHT
 
 PROFILES = {
     "SimMicro": {
@@ -58,16 +61,21 @@ def _profile_numbers(name: str, cfg: dict[str, Any], npe_map: dict[str, Any]) ->
     padded_flops = pixels_frame * PADDED_MACS_PER_PX * 2
     sdd_flops = pixels_frame * SDD_TARGET_MACS_PER_PX * 2
 
-    # Halo traffic of the two-phase strip protocol (all cores, one frame).
-    horizontal_msgs_strip = 2 * (gx - 1) * gy * strip_h
-    vertical_msgs_strip = 2 * gx * (gy - 1)
-    messages_strip = horizontal_msgs_strip + vertical_msgs_strip
-    halo_bytes_strip = (
-        horizontal_msgs_strip * 64
-        + vertical_msgs_strip * (cw + 2) * 64
+    # Halo traffic of one complete frame under the cyclic multi-strip schedule
+    # s = (step + cy) % S. Internal boundaries use L1 carry/prefetch (one extra
+    # horizontal row for each s < S-1); shared core boundaries exchange their
+    # two vertical full rows only once per frame per core row pair.
+    seeded_rows = sum(1 for cy in range(gy) if cy % strips_per_frame != 0)
+    horizontal_msgs_frame = 2 * (gx - 1) * gy * (
+        strip_h * strips_per_frame + (strips_per_frame - 1)
     )
-    messages_frame = messages_strip * strips_per_frame
-    halo_bytes_frame = halo_bytes_strip * strips_per_frame
+    seed_msgs_frame = 2 * (gx - 1) * seeded_rows
+    vertical_msgs_frame = 2 * gx * (gy - 1)
+    messages_frame = horizontal_msgs_frame + seed_msgs_frame + vertical_msgs_frame
+    halo_bytes_frame = (
+        (horizontal_msgs_frame + seed_msgs_frame) * 64
+        + vertical_msgs_frame * (cw + 2) * 64
+    )
 
     npe = npe_map.get(name, {})
     npe_budget = npe.get("budget_normalized_at_60fps", {})
@@ -95,9 +103,12 @@ def _profile_numbers(name: str, cfg: dict[str, Any], npe_map: dict[str, Any]) ->
     npe_component = npe_ms if npe_ms is not None else 0.0
     host_low = 3.0                 # SDD 1080p compact G-buffer pass upper estimate
     host_stk = STK_FRAME_MS        # native STK 1.5 1920x1200 full-frame upper bound
+    host_input_fraction = pixels_frame / STK_NATIVE_PIXELS
+    host_stk_scaled = STK_FRAME_MS * host_input_fraction
     compute_for_budget = sdd_compute_ms["8TFLOPS_per_core"]
     serial_sdd_host_ms = host_low + io_ms + compute_for_budget + npe_component
     serial_stk_host_ms = host_stk + io_ms + compute_for_budget + npe_component
+    serial_stk_scaled_ms = host_stk_scaled + io_ms + compute_for_budget + npe_component
     pipeline_stages_ms = {
         "host_igpu_stk_measured": host_stk,
         "pcie_dma": io_ms,
@@ -131,8 +142,10 @@ def _profile_numbers(name: str, cfg: dict[str, Any], npe_map: dict[str, Any]) ->
             "assumption": "effective per-core FPU 1 or 8 TFLOP/s; no real-silicon clock claim",
         },
         "halo": {
-            "messages_per_strip": messages_strip,
-            "bytes_per_strip": halo_bytes_strip,
+            "schedule": "cyclic multi-strip: strip=(step+core_gy)%S",
+            "horizontal_messages_per_frame": horizontal_msgs_frame,
+            "seed_messages_per_frame": seed_msgs_frame,
+            "vertical_messages_per_frame": vertical_msgs_frame,
             "messages_per_frame": messages_frame,
             "bytes_per_frame": halo_bytes_frame,
             "at_60fps_MBps": halo_bytes_frame * 60.0 / 1e6,
@@ -148,6 +161,8 @@ def _profile_numbers(name: str, cfg: dict[str, Any], npe_map: dict[str, Any]) ->
             "estimated_ms": npe_ms,
             "congestion_free_cycles": npe.get("congestion_free_cycles"),
             "overall_avg_link_util_pct": npe.get("overall_avg_link_util_pct"),
+            "peak_component_avg_link_util_pct": npe.get("peak_component_avg_link_util_pct"),
+            "halo_peak_component_link_util_pct": npe.get("halo_peak_component_link_util_pct"),
             "noc0_link_util_pct": npe.get("noc0_link_util_pct"),
             "noc1_link_util_pct": npe.get("noc1_link_util_pct"),
             "dram_bw_util_pct": npe.get("dram_bw_util_pct"),
@@ -159,9 +174,16 @@ def _profile_numbers(name: str, cfg: dict[str, Any], npe_map: dict[str, Any]) ->
             "target_frame_ms": FRAME_BUDGET_MS,
             "host_igpu_sdd_ms": host_low,
             "host_stk_native_measured_ms": host_stk,
+            "host_stk_native_resolution": [STK_NATIVE_WIDTH, STK_NATIVE_HEIGHT],
+            "host_stk_reference_pixels": STK_NATIVE_PIXELS,
+            "host_stk_input_pixels": pixels_frame,
+            "host_stk_input_pixel_fraction": host_input_fraction,
+            "host_stk_input_pixel_scaled_ms": host_stk_scaled,
+            "host_stk_measurement_scope": "full RGB native frame at 1920x1200; profiles shade <=1920x1152 host G-Buffer input and TT upscales output",
             "stk_native_fps": STK_NATIVE_FPS,
             "serial_with_sdd_host_ms": serial_sdd_host_ms,
             "serial_with_stk_host_measured_ms": serial_stk_host_ms,
+            "serial_with_stk_host_scaled_ms": serial_stk_scaled_ms,
             "serial_with_stk_host_margin_ms": FRAME_BUDGET_MS - serial_stk_host_ms,
             "pipeline_stages_ms": pipeline_stages_ms,
             "pipeline_throughput_ms": pipeline_throughput_ms,
@@ -177,11 +199,13 @@ def run(npe_json: Optional[pathlib.Path], out_json: pathlib.Path, out_md: pathli
     if npe_json is not None and npe_json.is_file():
         npe_map = json.loads(npe_json.read_text()).get("profiles", {})
     data = {
-        "method": "NoC cycles from tt-npe synthetic workload; compute from explicit FLOP counts and numbered TFLOP/s assumptions; host frame from STK 1.5 native profile",
+        "method": "NoC cycles from tt-npe cyclic Halo and I/O workloads; compute from explicit FLOP counts and numbered TFLOP/s assumptions; PCIe I/O from assumed effective GB/s per profile; host reference from STK 1.5 native 1920x1200 profile; link utilization is cycle-weighted",
         "warnings": [
             "ttsim wall time is not real-silicon FPS and is never used in this budget.",
             "Per-core FPU TFLOP/s values are labelled assumptions; replace with measured Tensix GEMM estimator data when available.",
-            "NoC/strip-mining scheduling across multiple strips per core must be resolved for a production 3D pipeline; the NPE workload models the specified per-strip protocol.",
+            "The cyclic multi-strip schedule is validated by the bit-exact Python model and the 4x4 ttsim Halo probe; the production BRISC/TRISC frame pipeline is still not wired end-to-end.",
+            "The STK host measurement is full RGB shading at 1920x1200; all profile host G-Buffer inputs are smaller in pixel count, so unscaled 8.716 ms is conservative for the host input pass. Pixel-scaled estimates are reported as an additional sensitivity, not a measured FPS claim.",
+            "PCIe I/O milliseconds use assumed effective bandwidth (24 GB/s SimMicro/WormholeN150, 50 GB/s BlackholeP150), not measured PCIe bandwidth.",
         ],
         "profiles": {
             name: _profile_numbers(name, cfg, npe_map)
@@ -195,8 +219,10 @@ def run(npe_json: Optional[pathlib.Path], out_json: pathlib.Path, out_md: pathli
         "# Frame-time budget evidence",
         "",
         "Target: 16.6 ms (60 FPS). Compute uses the SDD-dense 0.5M-parameter/px",
-        "upper-bound MAC count at 8 TFLOP/s effective per-core FPU; I/O bandwidth",
-        "and NoC cycles come from the entries in `artifacts/perf/ttnpe_results.json`.",
+        "upper-bound MAC count at 8 TFLOP/s effective per-core FPU. NoC cycles come from the",
+        "entries in `artifacts/perf/ttnpe_results.json`; NoC link utilization is weighted by",
+        "each serialized component's estimated cycles. PCIe I/O time uses assumed effective",
+        "bandwidth (24 GB/s SimMicro/WormholeN150, 50 GB/s BlackholeP150).",
         "",
         "| Profile | Core px | NoC ms | PCIe ms | Compute (0.5M, 8T) ms | DRAM burst % | DRAM @60fps % | Serial + SDD host | Serial + STK host | Pipeline max | Within 16.6 ms |",
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|",
@@ -220,7 +246,14 @@ def run(npe_json: Optional[pathlib.Path], out_json: pathlib.Path, out_md: pathli
     lines += [
         "",
         f"Host reference: SuperTuxKart 1.5 native profile on Apple M5 Pro,",
-        f"1920x1200 OpenGL, {STK_NATIVE_FPS:.2f} FPS = {STK_FRAME_MS:.3f} ms/frame (conservative host upper bound).",
+        f"1920x1200 OpenGL, {STK_NATIVE_FPS:.2f} FPS = {STK_FRAME_MS:.3f} ms/frame (unscaled host-input upper bound).",
+        f"Host input pixel fractions vs 1920x1200: "
+        + ", ".join(
+            f"{name} {p['budget']['host_stk_input_pixel_fraction'] * 100.0:.2f}%"
+            for name, p in data["profiles"].items()
+        )
+        + ". Unscaled 8.716 ms is conservative for the host input pass because all inputs are <= reference pixels;",
+        "pixel-scaled serial sensitivities are stored in frame_budget.json (`serial_with_stk_host_scaled_ms`).",
         "",
         "`DRAM burst %` is normalized to tt-npe's own NOC-limited simulated span and may exceed 100%;",
         "it means burst I/O must be paced or overlapped with compute. `DRAM @60fps %` normalizes the",

@@ -22,6 +22,7 @@ for target in \
     "${repo_root}/.cache/ttsim_build" \
     "${repo_root}/.cache/ttmetal/build" \
     "${repo_root}/.cache/ttnpe/build" \
+    "${repo_root}/.cache/ttnpe/repo/.cpmcache" \
     "${repo_root}/.cache/stk" \
     "${repo_root}/generated" \
     "${repo_root}/.pytest_cache" \

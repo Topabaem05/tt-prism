@@ -26,6 +26,7 @@ The default CMake build produces `hyrender`, `hyrender_cli`,
 | G0 | PASS | SimMicro 784,128 B (765.75 KiB); WormholeN150 and BlackholeP150 1,287,936 B (1,257.75 KiB) each, both <= 1,260 KiB; 7,752 NoC row/stick offsets checked, 0 misaligned; BFP8_b tiles 1,088 B, reference cosine 0.999951 |
 | G1 | PASS | 4x4 cores, 64x64 pixels/core, 100 frames; 0 timeouts; 156,000 halo messages; 4,800 semaphore waits; 19,968,000 halo bytes; max boundary error 7.45e-8 <= 1e-3; 0 alignment errors |
 | G2 | PASS | C++ vs NumPy/PyTorch golden: RGB PCC 0.999982 >= 0.992; PSNR 94.974 dB >= 36.0; RGB max error 2.44e-4; hidden PCC 1.000000, max error 1.53e-5; zero-light C++ and golden mean luminance 0 <= 1e-4; optional PyTorch 32x32 parity PSNR 182.502 dB |
+| Multistrip model | PASS | 4x4/64x64/S=2, S=3, S=4 and S=1 regression, 100 frames each; every padded cell checked (7,180,800 cells for the primary S=2 case), 0 mismatches, exact cyclic NoC message counts |
 
 G2 also checks that the C++ and Python BFP8_b packers produce byte-identical
 3,264-byte reference weight files and that normal-light output is not empty.
@@ -49,7 +50,18 @@ G2 also checks that the C++ and Python BFP8_b packers produce byte-identical
   `kernels/compute/trisc_neural_shade_sr.cpp` pass a host C++ syntax check.
   In addition, TT-Metal 0.85.0 JIT compiled the production BRISC and
   TRISC0/1/2 kernels on ttsim; the shared `noc_halo_protocol.hpp` ran on
-  4x4 cores for 100 frames with 12,800 Halo samples checked and 0 mismatches.
+  4x4 cores for 100 frames with 19,200 Halo samples checked and 0 mismatches.
+  The cyclic multi-strip schedule (`core_h=64`, `S=2`, `strip=(step+core_gy)%2`)
+  ran for 100 frames (200 strip executions): 38,400 corner/edge/interior samples,
+  0 mismatches, 159,600 Halo payload writes (20,198,400 payload bytes; semaphore
+  atomics, barrier messages and sample exports are excluded), and the unchanged
+  784,128-byte SimMicro CB footprint. The 1,287,936-byte BlackholeP150 CB map
+  was also accepted and ran the 2-strip cyclic probe for one frame with 0
+  mismatches while retaining the 64-wide SimMicro Halo geometry.
+* `sim/multistrip_halo_model.py` checks every padded cell against the
+  clamp-to-edge reference rather than sampled cells only: 4x4/64x64/S=2
+  checked 7,180,800 cells over 100 frames, plus S=3, S=4 and S=1 regression
+  cases, all with 0 mismatches and exact NoC message counts.
 * Real ttsim TT-NN bfloat8_b rendering of 180 SuperTuxKart 1.5 proxy-G-Buffer
   frames passed every frame: RGB PCC mean 0.998929 (min 0.998823), PSNR mean
   78.408 dB (min 78.192), zero-light mean luminance 0.000000e+00.
@@ -59,10 +71,11 @@ G2 also checks that the C++ and Python BFP8_b packers produce byte-identical
 The portable G0/G1/G2 gates still exercise the reference architectural model.
 The separate real ttsim follow-up compiled the five RISC kernels with the
 TT-Metal RISC-V toolchain, executed the Halo NoC/semaphore protocol on 4x4
-cores for 100 frames, allocated the full 1,257.75 KiB CB map, and rendered 180
-SuperTuxKart 1.5 proxy-G-Buffer frames through TT-NN bfloat8_b operations.
+cores for 100 frames (single-strip and cyclic 2-strip/64x64), allocated the
+full 1,257.75 KiB CB map, and rendered 180 SuperTuxKart 1.5 proxy-G-Buffer
+frames through TT-NN bfloat8_b operations.
 The remaining limits are explicit in `docs/ttsim_verification.md`: the actual
-Halo probe isolates one 32-row strip per core, the full production
-BRISC-to-TRISC frame pipeline is not yet wired end to end, the stock
-SuperTuxKart 1.5 binary does not expose engine depth/normal targets, and no
-physical-card clock cycle or PCIe KMD test was run.
+cyclic probe covers 4x4/S=2 while S=3/S=4 are verified in the bit-exact model,
+the full production BRISC-to-TRISC frame pipeline is not yet wired end to end,
+the stock SuperTuxKart 1.5 binary does not expose engine depth/normal targets,
+and no physical-card clock cycle or PCIe KMD test was run.

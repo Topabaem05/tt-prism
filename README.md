@@ -84,7 +84,8 @@ hardware/simulator validation boundary.
 
 The optional real-simulator proof pipeline is documented in
 `docs/ttsim_verification.md`: `scripts/run_ttsim.sh` runs the production Halo
-protocol and five-RISC JIT compile checks on Colima ttsim, and
+protocol (single-strip and cyclic 64x64/S=2 multi-strip), the five-RISC JIT
+compile checks and L1 profiles on Colima ttsim, and
 `sim/ttsim_render_verify.py` renders SuperTuxKart 1.5 proxy-G-Buffer frames
 through TT-NN on ttsim. Curated images, clips and tt-npe/frame-budget evidence
 are under `artifacts/`.

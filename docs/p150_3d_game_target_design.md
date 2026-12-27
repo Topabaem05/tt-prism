@@ -174,6 +174,8 @@ model/measurement exists.
 1. **Contract/unit:** extend the G-Buffer contract with the 48 B motion/mask
    stream and golden reference for SR/FG; verify byte layouts, alignment,
    golden vs TT-NN PCC/PSNR/hidden/zero-light, and frame-gen temporal metrics.
+   The 48 B `MotionAuxStick` contract and `gate_g3_motion_aux` are implemented;
+   the concrete real-engine capture plan is in `docs/engine_gbuffer_capture_plan.md`.
 2. **Engine-G-Buffer game trace:** instrument an open-source 3D game engine to
    dump real depth/normal/motion/UI G-Buffer; replay 60-frame burst and full
    180-frame audits on ttsim, then on real P150. Keep the existing DiRT Rally

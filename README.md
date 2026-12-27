@@ -116,4 +116,7 @@ official Blackhole p150a and RTX 5070 specifications.
 hybrid host G-Buffer raster + 48 B/px motion/UI-mask stream + P150 neural
 shading/2x SR/frame generation, targeting 4K60 native, 100 FPS DLSS-class 2x
 SR, and 154 FPS MFG x4-class output against RTX 5070 4K benchmarks.
+`docs/engine_gbuffer_capture_plan.md` is the plan for replacing proxy inputs
+with real 3D-engine depth/normal/motion/UI-mask captures and validating the
+neural SR/frame-generation stages.
 

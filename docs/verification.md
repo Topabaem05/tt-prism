@@ -76,6 +76,10 @@ G2 also checks that the C++ and Python BFP8_b packers produce byte-identical
   Its nonzero-strip ttsim probe additionally moved 196,608 bytes across a 2x2
   grid (128 row shards of 1,536 bytes; 49,152-byte shards into a 98,304-byte
   double-buffer c0) and verified byte-identical DRAM readback with 0 mismatches.
+  The production NRISC kernel now also has a zero-strip JIT smoke (22 frozen
+  runtime args, cyclic multi-strip and c8 semaphore handshake paths compiled by
+  the TT-Metal RISC-V toolchain); `sim/ttsim_dataflow_smoke.sh` runs the
+  standalone BRISC/NRISC compile checks inside the same ttsim container.
 * `sim/multistrip_halo_model.py` checks every padded cell against the
   clamp-to-edge reference rather than sampled cells only: 4x4/64x64/S=2
   checked 7,180,800 cells over 100 frames, plus S=3, S=4 and S=1 regression

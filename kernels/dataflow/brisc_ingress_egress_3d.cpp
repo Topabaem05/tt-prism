@@ -16,35 +16,15 @@
 //   c_25 FP16x8 next-frame hidden strip
 //
 // Runtime arguments (all uint32_t pairs for 64-bit device addresses):
-//   0  c_0 input CB id
-//   1  c_1 material LUT CB id
-//   2  c_24 RGB output CB id
-//   3  c_25 hidden output CB id
-//   4  core_x
-//   5  core_y
-//   6  grid_x
-//   7  grid_y
-//   8  core_w                 (multiple of 32; 192 on Full120)
-//   9  core_h                 (multiple of 32; 64, 96 or 128)
-//   10 strip_h               (32)
-//   11 number_of_strips      (core_h / strip_h)
-//   12 input_width
-//   13 input_height
-//   14 output_width           (2 * grid_x * core_w)
-//   15 input_addr_lo         (retained at the 32B-kernel offset for runtime-arg
-//                             layout compatibility; the 3D path reads the
-//                             interleaved 48-byte buffer at args 23/24)
-//   16 input_addr_hi
-//   17 material_lut_addr_lo  (64*64 FP16 material latent table)
-//   18 material_lut_addr_hi
-//   19 rgb_addr_lo            (device address of 2x R11G11B10 output)
-//   20 rgb_addr_hi
-//   21 hidden_addr_lo         (device address of next-frame FP16x8 hidden)
-//   22 hidden_addr_hi
-//   23 input_48b_addr_lo      (device address of row-major 48-byte 3D input:
-//                             32 B shading stick + 16 B motion/visibility/UI
-//                             mask stick, packed contiguously per pixel)
-//   24 input_48b_addr_hi
+// Frozen runtime args (see docs/kernel_abi_reference.md):
+//   0 cb_in, 1 cb_lut, 2 cb_out_rgb, 3 cb_out_hidden,
+//   4 core_gx, 5 core_gy, 6 grid_x, 7 grid_y,
+//   8 core_w, 9 core_h, 10 strip_h, 11 num_strips,
+//   12 input_w, 13 input_h, 14 output_w,
+//   15/16 in32_addr, 17/18 material_lut_addr,
+//   19/20 rgb_addr, 21/22 hidden_addr, 23/24 in48_addr,
+//   25/26 weights_addr, 27 weight_tiles_to_load (0 or 168),
+//   28 pixel_stride_bytes (32 or 48).
 //
 // The BRISC thread owns the 48 B/px c_0 ingress, one-time c_1 loading, and
 // c_24/c_25 egress. c_16/c_17 tile ownership belongs to the TRISC pipeline; the
@@ -54,6 +34,8 @@
 // is 64-byte aligned because core_w is validated as a multiple of 32.
 
 #include "api/dataflow/dataflow_api.h"
+
+#include "device_kernel_abi.hpp"
 
 namespace {
 
@@ -67,6 +49,7 @@ static_assert(kGBufferStickBytes + kMotionAuxStickBytes ==
 constexpr uint32_t kHiddenBytesPerPixel = 16u;
 constexpr uint32_t kOutputBytesPerPixel = 4u;
 constexpr uint32_t kMaterialLutBytes = 64u * 64u * 2u;
+constexpr uint32_t kBfp8TileBytes = 1088u;
 
 [[nodiscard]] inline uint64_t join_device_addr(uint32_t lo, uint32_t hi) {
     return (static_cast<uint64_t>(hi) << 32u) | static_cast<uint64_t>(lo);
@@ -96,6 +79,21 @@ void load_material_lut(uint32_t cb_lut, uint64_t lut_addr) {
     cb_push_back(cb_lut, 1u);
 }
 
+// Load the static 168-tile BFP8_b bank once per dispatch. Later frames pass
+// tile_count == 0 so the weights remain L1-resident.
+void load_weight_bank(uint32_t cb_weights,
+                      uint64_t weights_addr,
+                      uint32_t tile_count) {
+    if (tile_count == 0u) {
+        return;
+    }
+    cb_reserve_back(cb_weights, tile_count);
+    const uint32_t l1_dst = get_write_ptr(cb_weights);
+    dma_read_or_trap(weights_addr, l1_dst, tile_count * kBfp8TileBytes);
+    noc_async_read_barrier();
+    cb_push_back(cb_weights, tile_count);
+}
+
 // Stage one core_w x strip_h shard of contiguous 48-byte 3D input sticks
 // (32 B shading + 16 B motion/mask) from the row-major host buffer into c_0.
 // Each local row is a contiguous core_w*48-byte DMA at a 48-byte-per-pixel
@@ -109,10 +107,11 @@ void stage_input_strip_3d(uint32_t cb_in,
                           uint32_t core_w,
                           uint32_t core_h,
                           uint32_t strip_h,
-                          uint32_t strip_index) {
-    const uint32_t row_bytes = core_w * kInputBytesPerInputPixel3DGame;
+                          uint32_t strip_index,
+                          uint32_t pixel_stride_bytes) {
+    const uint32_t row_bytes = core_w * pixel_stride_bytes;
     const uint64_t global_row_pitch =
-        static_cast<uint64_t>(input_width) * kInputBytesPerInputPixel3DGame;
+        static_cast<uint64_t>(input_width) * pixel_stride_bytes;
     const uint32_t base_row = core_y * core_h + strip_index * strip_h;
     const uint32_t base_col = core_x * core_w;
 
@@ -121,7 +120,7 @@ void stage_input_strip_3d(uint32_t cb_in,
     for (uint32_t row = 0; row < strip_h; ++row) {
         const uint64_t src = input_48b_base +
                              static_cast<uint64_t>(base_row + row) * global_row_pitch +
-                             static_cast<uint64_t>(base_col) * kInputBytesPerInputPixel3DGame;
+                             static_cast<uint64_t>(base_col) * pixel_stride_bytes;
         dma_read_or_trap(src, l1_base + row * row_bytes, row_bytes);
     }
     noc_async_read_barrier();
@@ -198,29 +197,39 @@ void kernel_main() {
     const uint32_t number_of_strips = get_arg_val<uint32_t>(11);
     const uint32_t input_width = get_arg_val<uint32_t>(12);
     const uint32_t output_width = get_arg_val<uint32_t>(14);
-    // Args 15/16 (the legacy 32B input address) remain in the runtime-arg
-    // layout but are unused in the 3D path; the interleaved 48-byte stream is
-    // supplied at args 23/24.
+    const uint64_t input_32b_base =
+        join_device_addr(get_arg_val<uint32_t>(15), get_arg_val<uint32_t>(16));
     const uint64_t material_lut_base = join_device_addr(get_arg_val<uint32_t>(17), get_arg_val<uint32_t>(18));
     const uint64_t rgb_base = join_device_addr(get_arg_val<uint32_t>(19), get_arg_val<uint32_t>(20));
     const uint64_t hidden_base = join_device_addr(get_arg_val<uint32_t>(21), get_arg_val<uint32_t>(22));
     const uint64_t input_48b_base =
         join_device_addr(get_arg_val<uint32_t>(23), get_arg_val<uint32_t>(24));
+    const uint64_t weights_base =
+        join_device_addr(get_arg_val<uint32_t>(25), get_arg_val<uint32_t>(26));
+    const uint32_t weight_tiles_to_load = get_arg_val<uint32_t>(27);
+    const uint32_t pixel_stride_bytes = get_arg_val<uint32_t>(28);
+    const uint64_t input_base =
+        (pixel_stride_bytes == 32u) ? input_32b_base : input_48b_base;
 
     // Alignment invariants mirrored from Gate G0. A production host fills
     // every core row with a multiple of 64 bytes; c_0/c_24/c_25 base pointers
     // are 64-byte aligned by CreateCircularBuffer. Zero strips returns before
     // any DMA so the JIT smoke can compile and return on ttsim.
     if (number_of_strips == 0u || core_w == 0u || strip_h == 0u ||
+        (pixel_stride_bytes != 32u && pixel_stride_bytes != 48u) ||
         (core_w % 32u) != 0u || (strip_h != 32u) || (strip_h % 32u) != 0u ||
         (number_of_strips * strip_h != core_h)) {
         return;
     }
 
+    load_weight_bank(2u, weights_base, weight_tiles_to_load);
     load_material_lut(cb_lut, material_lut_base);
-    for (uint32_t strip = 0; strip < number_of_strips; ++strip) {
-        stage_input_strip_3d(cb_in, input_48b_base, input_width, core_x, core_y,
-                             core_w, core_h, strip_h, strip);
+    for (uint32_t step = 0u; step < number_of_strips; ++step) {
+        const uint32_t strip =
+            hyrender::abi::cyclic_strip_index(step, core_y, number_of_strips);
+        stage_input_strip_3d(cb_in, input_base, input_width, core_x, core_y,
+                             core_w, core_h, strip_h, strip,
+                             pixel_stride_bytes);
         // The TRISC/NoC pipeline produces c_24 and c_25 after consuming c_0.
         // Waiting on the output CBs provides the per-strip reuse boundary for
         // the two c_0 pages and keeps IRQ/DMA ordering deterministic.

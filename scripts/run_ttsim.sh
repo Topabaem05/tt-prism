@@ -191,6 +191,7 @@ build_tool /workspace/sim/ttsim_halo_verify.cpp /workspace/build/ttsim_halo_veri
 build_tool /workspace/sim/ttsim_compute_compile.cpp /workspace/build/ttsim_compute_compile
 build_tool /workspace/sim/ttsim_brisc_compile.cpp /workspace/build/ttsim_brisc_compile
 build_tool /workspace/sim/ttsim_brisc_3d_compile.cpp /workspace/build/ttsim_brisc_3d_compile
+build_tool /workspace/sim/ttsim_nrisc_compile.cpp /workspace/build/ttsim_nrisc_compile /workspace/kernels/dataflow/device_kernel_abi.hpp
 build_tool /workspace/sim/ttsim_brisc3d_verify.cpp /workspace/build/ttsim_brisc3d_verify
 timeout 240 /workspace/build/ttsim_halo_verify --frames '"${halo_frames}"' --kernel /workspace/kernels/dataflow/ttsim_halo_probe.cpp --json-out /workspace/artifacts/ttsim/halo_probe.json
 timeout 300 /workspace/build/ttsim_halo_verify --frames '"${halo_multistrip_frames}"' --core-h 64 --kernel /workspace/kernels/dataflow/ttsim_halo_probe.cpp --json-out /workspace/artifacts/ttsim/halo_multistrip_probe.json
@@ -200,6 +201,7 @@ timeout 120 /workspace/build/ttsim_halo_verify --frames 1 --core-h 64 --max-l1-p
 timeout 120 /workspace/build/ttsim_compute_compile --kernel /workspace/kernels/compute/trisc_neural_shade_sr.cpp
 timeout 120 /workspace/build/ttsim_brisc_compile --kernel /workspace/kernels/dataflow/brisc_ingress_egress.cpp
 timeout 120 /workspace/build/ttsim_brisc_3d_compile --kernel /workspace/kernels/dataflow/brisc_ingress_egress_3d.cpp
+timeout 120 /workspace/build/ttsim_nrisc_compile --kernel /workspace/kernels/dataflow/nrisc_noc_halo_sync.cpp
 timeout 180 /workspace/build/ttsim_brisc3d_verify --kernel /workspace/kernels/dataflow/ttsim_brisc3d_probe.cpp > /workspace/artifacts/ttsim/brisc3d_probe.txt
 cat /workspace/artifacts/ttsim/brisc3d_probe.txt
 '

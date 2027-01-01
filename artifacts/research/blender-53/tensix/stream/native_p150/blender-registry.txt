@@ -1,0 +1,5 @@
+Blender 5.3.1
+00:00.067  translation      | WARNING Falling back to standard locale ("C")
+NATIVE_REGISTRY (('Tenstorrent Blackhole P150 (experimental)', 'P150', 'P150_BLACKHOLE_0', False, False, False, False, True, True, False),)
+
+Blender quit

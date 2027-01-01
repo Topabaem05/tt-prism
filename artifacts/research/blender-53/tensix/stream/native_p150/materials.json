@@ -1,0 +1,328 @@
+{
+  "triangles": 285944,
+  "strands": {
+    "hair-GEO-bridge_grass.002": 48,
+    "hair-GEO-bridge_grass.003": 44,
+    "hair-GEO-hhog-fur_spikes-test1": 146
+  },
+  "materials": {
+    "railings": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 73
+    },
+    "bridge_red_stones": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": "small_bricks.png",
+      "triangles": 96
+    },
+    "grey_stones": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 60
+    },
+    "bridge_pavement_soil": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 3
+    },
+    "bridge_red_stones-individual": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 427
+    },
+    "trees": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 180
+    },
+    "leaves_bushes": {
+      "output": "MIX_SHADER",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 8
+    },
+    "leaves": {
+      "output": "MIX_SHADER",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 160
+    },
+    "house_background_wall": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": "small_bricks.png",
+      "triangles": 202
+    },
+    "dark_green": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 344
+    },
+    "window_glass": {
+      "output": "MIX_SHADER",
+      "source": "Mix Shader approximated by smooth glass",
+      "image": null,
+      "triangles": 210
+    },
+    "building_red_stones-individual": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 476
+    },
+    "flower_stem": {
+      "output": "SUBSURFACE_SCATTERING",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 1393
+    },
+    "flower_petal": {
+      "output": "MIX_SHADER",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 1519
+    },
+    "moss": {
+      "output": "MIX_SHADER",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 12509
+    },
+    "grass": {
+      "output": "MIX_SHADER",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 8292
+    },
+    "skeleton_clothes": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 21341
+    },
+    "skeleton": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 55195
+    },
+    "beer_can": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 1212
+    },
+    "raccoon-satchel": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 3617
+    },
+    "raccoon-fur": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 12921
+    },
+    "raccoon-fur_dark": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 34331
+    },
+    "raccoon-fur_grey": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 5018
+    },
+    "raccoon-fur_light": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 6041
+    },
+    "raccoon-fur_black": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 409
+    },
+    "raccoon-fur_ear": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 599
+    },
+    "raccoon-eye_white": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 1975
+    },
+    "raccoon-eye_iris": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 128
+    },
+    "raccoon-eye_pupil": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 192
+    },
+    "default": {
+      "output": null,
+      "source": "emission proxy",
+      "image": null,
+      "triangles": 136
+    },
+    "raccoon-teeth.001": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": "raccoon-base_color",
+      "triangles": 1088
+    },
+    "raccoon-tongue.001": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": "raccoon-base_color",
+      "triangles": 367
+    },
+    "hedgehog-fur": {
+      "output": "MIX_SHADER",
+      "source": "palette, approximate Principled",
+      "image": "hedgehog-base_color",
+      "triangles": 37491
+    },
+    "hedgehog-fur.002": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 934
+    },
+    "hedgehog-fur_bright": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 1629
+    },
+    "hedgehog-fur_mid": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 1942
+    },
+    "hedgehog-fur_dark": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 1978
+    },
+    "hedgehog-fur_black": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 652
+    },
+    "hedgehog-fur_purple": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 3011
+    },
+    "hedgehog-fur_nose": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 85
+    },
+    "Spikes Hedgehog": {
+      "output": "MIX_SHADER",
+      "source": "palette, approximate Principled",
+      "image": "hedgehog-base_color",
+      "triangles": 29283
+    },
+    "hedgehog-hat_fuzz": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 12778
+    },
+    "hedgehog-hat": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 13880
+    },
+    "tongue": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 317
+    },
+    "hedgehog-teeth": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 153
+    },
+    "hedgehog-eyes_white": {
+      "output": "BSDF_DIFFUSE",
+      "source": "diffuse with image",
+      "image": "hedgehog-eyes",
+      "triangles": 1981
+    },
+    "hedgehog-eyes_pupils": {
+      "output": "BSDF_DIFFUSE",
+      "source": "diffuse with image",
+      "image": "hedgehog-eyes",
+      "triangles": 192
+    },
+    "hedgehog-eyes_iris": {
+      "output": "BSDF_DIFFUSE",
+      "source": "diffuse with image",
+      "image": "hedgehog-eyes",
+      "triangles": 256
+    },
+    "hedgehog-eye_highlight": {
+      "output": "BSDF_PRINCIPLED",
+      "source": "Principled inputs",
+      "image": null,
+      "triangles": 56
+    },
+    "spear-scissors": {
+      "output": "MIX_SHADER",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 1689
+    },
+    "spear-wraps": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 2825
+    },
+    "spear-stick": {
+      "output": "GROUP",
+      "source": "palette, approximate Principled",
+      "image": null,
+      "triangles": 958
+    }
+  },
+  "images": [
+    "small_bricks.png",
+    "raccoon-base_color",
+    "hedgehog-base_color",
+    "hedgehog-eyes"
+  ]
+}

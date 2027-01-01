@@ -1,0 +1,120 @@
+{
+  "native": {
+    "size": [
+      64,
+      64
+    ],
+    "sha256": "e4524c9a86cbda40be6aaaa2a63fd1fb4a60571384cd44767150968d2daf29dd",
+    "batches": 2,
+    "submitted_spp": 2,
+    "samples_per_batch": [
+      1,
+      1
+    ],
+    "kernel_seconds": 0.05023113824427128,
+    "counters": {
+      "primary": 8192,
+      "secondary": 821,
+      "shadow": 532,
+      "blocked": 0,
+      "transparent": 0,
+      "hit": 846,
+      "miss": 8167,
+      "errors": 0,
+      "principled": 846,
+      "glass": 0,
+      "reflection": 110,
+      "refraction": 0,
+      "textured": 0,
+      "hair": 0,
+      "converged": 0,
+      "multi": 0
+    }
+  },
+  "demo": {
+    "size": [
+      128,
+      72
+    ],
+    "sha256": "c52bddd20439f0a496e7123f332bb7f508d1a8cf68372beb3d9975676230f883",
+    "batches": 17,
+    "submitted_spp": 200,
+    "samples_per_batch": [
+      1,
+      1,
+      2,
+      4,
+      8,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      16,
+      8
+    ],
+    "kernel_seconds": 145.1020729825832,
+    "counters": {
+      "primary": 1843200,
+      "secondary": 2238675,
+      "shadow": 1095650,
+      "blocked": 232460,
+      "transparent": 0,
+      "hit": 2477776,
+      "miss": 1604099,
+      "errors": 0,
+      "principled": 2443727,
+      "glass": 32189,
+      "reflection": 270069,
+      "refraction": 25944,
+      "textured": 835372,
+      "hair": 15588,
+      "converged": 0,
+      "multi": 528707
+    },
+    "settings": "DEMO_SETTINGS 396 128 72 200 True 0.009999999776482582 0 TABULATED_SOBOL 5",
+    "render_seconds": 225.69948808057234
+  },
+  "group": {
+    "size": [
+      64,
+      64
+    ],
+    "sha256": "7510767bc4a7ef5a9910cf5b4be6e1c1bf3b1dce7335f1490fe2371535419df4",
+    "batches": 2,
+    "submitted_spp": 2,
+    "samples_per_batch": [
+      1,
+      1
+    ],
+    "kernel_seconds": 0.05088503239676356,
+    "counters": {
+      "primary": 8192,
+      "secondary": 821,
+      "shadow": 532,
+      "blocked": 0,
+      "transparent": 0,
+      "hit": 846,
+      "miss": 8167,
+      "errors": 0,
+      "principled": 846,
+      "glass": 0,
+      "reflection": 110,
+      "refraction": 0,
+      "textured": 846,
+      "hair": 0,
+      "converged": 0,
+      "multi": 0
+    },
+    "mix": {
+      "texels": 4096,
+      "sha256": "1bc39fc5f2a4f90008035111547cf373618fa8ad87780c7f4970f9624e5159bd",
+      "mode": "HiFi4 matmul + clamp"
+    }
+  }
+}

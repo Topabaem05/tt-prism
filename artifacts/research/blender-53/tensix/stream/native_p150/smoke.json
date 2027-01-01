@@ -1,0 +1,43 @@
+{
+  "size": [
+    8,
+    4
+  ],
+  "display_p3": {},
+  "sample_counts": {
+    "2": 32
+  },
+  "mean_spp": 2.0,
+  "min_samples": 64,
+  "threshold": 0.009999999403953552,
+  "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+  "samples": 2,
+  "bounces": 5,
+  "seconds_including_jit": 8.09623599506449,
+  "sim": true,
+  "arch": "Arch.BLACKHOLE",
+  "nodes": [],
+  "cores": 1,
+  "ttnn": "0.85.0",
+  "rgba": "c2d68f39a81253315a5613b62c0eb42a22e9703cdb6892948c4ecfc1e413d70a",
+  "scene": "365cfd460a0a67e8751b1019607e4a4a6b182bef6cf6643602330c774d26e153",
+  "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+  "counters": {
+    "primary": 64,
+    "secondary": 76,
+    "shadow": 42,
+    "blocked": 15,
+    "transparent": 0,
+    "hit": 76,
+    "miss": 64,
+    "errors": 0,
+    "principled": 42,
+    "glass": 34,
+    "reflection": 10,
+    "refraction": 28,
+    "textured": 42,
+    "hair": 0,
+    "converged": 0,
+    "multi": 36
+  }
+}

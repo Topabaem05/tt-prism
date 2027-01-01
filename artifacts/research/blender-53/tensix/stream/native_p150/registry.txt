@@ -1,0 +1,2 @@
+Cycles P150 registry: 1
+P150_BLACKHOLE_0 Tenstorrent Blackhole P150 (experimental)

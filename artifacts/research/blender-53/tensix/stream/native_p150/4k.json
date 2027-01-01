@@ -1,0 +1,38 @@
+{
+  "size": [
+    3840,
+    2160
+  ],
+  "rows": 2160,
+  "height": 2160,
+  "kernel_seconds": 15630.481041128747,
+  "elapsed": 16148.328782070894,
+  "identical_crop": false,
+  "counters": {
+    "primary": 722407472,
+    "secondary": 889649069,
+    "shadow": 425768335,
+    "blocked": 100338295,
+    "transparent": 0,
+    "hit": 988147545,
+    "miss": 623908996,
+    "errors": 0,
+    "principled": 972754211,
+    "glass": 14579779,
+    "reflection": 107037559,
+    "refraction": 11903098,
+    "textured": 335845841,
+    "hair": 5995893,
+    "converged": 8139180,
+    "multi": 220963969
+  },
+  "rgba": "1fd773fda0c97c160364f9678b5cac94e32f206038edffc20fabf1f6f4817bf2",
+  "png": "44b82beee68af7b3bd1459b9514fe65a052bc70b45901abf840204d4d2b5943e",
+  "mean_spp": 87.09580825617284,
+  "max_spp_pixels": 155220,
+  "P3_seconds": 3.1495183454826474,
+  "crop_mean_error": 1.1499017773530795e-06,
+  "crop_max_error": 0.015500575304031372,
+  "metal_proxy_seconds": 15.669152833055705,
+  "score_metal_100": 0.100247412679272
+}

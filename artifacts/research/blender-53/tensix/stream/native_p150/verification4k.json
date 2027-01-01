@@ -1,0 +1,17 @@
+{
+  "upper_match": true,
+  "p3_max_error": 0.0017573105555963586,
+  "p3_mean_error": 0.00015539647291313698,
+  "crop_sample_mismatch": 1,
+  "transfers": {
+    "ttdx-4k-results.zip": "8af5390973f92d6b46b54ff069ee00315b036128bd4b91382c8b09ad6eefbad9",
+    "ttdx-aux.tar": "ec34be69fcf2772ccef61ddc51bbde8acfca713929afa083c1b4bffccd57f214",
+    "ttdx-group.zip": "f972b118ba90691d4b0327014b93873ad630e2bcdbac54b9b68966185abf8e7f",
+    "ttdx-native-demo.zip": "04bbae1614261860a06b5c6fba4b16c70f122f2d28217a229dd83464039bb41b",
+    "ttdx-native-results.zip": "b51f086d2c1ba0a557cd36e3aa5864d364173f4af7e7125998f0d2d6fbda2014",
+    "ttdx-native.zip": "a6852ec1fd132682483e3b7e431d087fa0488063816ef097b632627613e784f3",
+    "ttdx-sobol-results.zip": "ad6235ea5b08e555756e983a8b05ae0dfadaa05e34d382aca9c3c02ccf5d0706",
+    "ttdx-sobol.zip": "9719fcb9ef3a771343264400ab26adfc8337aab7268046f5de85710d43eeaa85",
+    "ttdx-upper.tar": "4f02d50703a3de02af2c1dfdd49dc236be1fa0d95ce7629ffe42a517a65ee144"
+  }
+}

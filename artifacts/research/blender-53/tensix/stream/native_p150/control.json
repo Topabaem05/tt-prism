@@ -1,0 +1,17 @@
+{
+  "devices": [
+    "Apple M5 Pro (GPU - 16 cores)"
+  ],
+  "size": [
+    256,
+    144
+  ],
+  "triangles": 285944,
+  "samples": 200,
+  "threshold": 0.009999999776482582,
+  "denoise": true,
+  "bounces": 5,
+  "seconds": 2.5076455409871414,
+  "scene": "0bae1b3b00dd925ee71fae94b69df6becbc3ffcea1e4b4b93ce4912437b6a350",
+  "sha256": "3f13427d73b67d497d16d89377e99b90512b2fbae553310ca7561c7384e60823"
+}

@@ -1,0 +1,158 @@
+{
+  "ray_triangle_reciprocal": [
+    "util/math_intersect",
+    "b89484fb9ee35850421120ed37a004f98eeb2612540ce5c4f7c7fbd188a8a4c3"
+  ],
+  "ray_triangle_dot": [
+    "util/math_intersect",
+    "61e0bc2583d9a2464b1cb139089bf5013c627df37ee760342847447448eadfea"
+  ],
+  "ray_triangle_cross": [
+    "util/math_intersect",
+    "a15b1262a7d184f4a6a7cb526dc92668f917bc638d95306dc09e79d402fbb069"
+  ],
+  "ray_triangle_intersect": [
+    "util/math_intersect",
+    "39b88cd5d312ca79ea37e92febc51a2274f38b1c007ec0648c65c94875ebf4f2"
+  ],
+  "make_orthonormals": [
+    "util/math_float3",
+    "b57978d90b1087f730f12975e71a28b514d8332483c265477fad32aaa0e83b7f"
+  ],
+  "sample_uniform_disk": [
+    "kernel/sample/mapping",
+    "d1a7be482014b345cc5052eac09e653d0d2bcdba14b51076dd0799c8f045e5f3"
+  ],
+  "sample_cos_hemisphere": [
+    "kernel/sample/mapping",
+    "993b269023d2318f26575be6f0b9758a88b9fce568bb2df2b65fd4926a2a343a"
+  ],
+  "bsdf_diffuse_eval": [
+    "kernel/closure/bsdf_diffuse",
+    "297f13f1896aec40c1088d9549de2c81076e24cc48cfe3f5de4a104a57ae6159"
+  ],
+  "bsdf_diffuse_sample": [
+    "kernel/closure/bsdf_diffuse",
+    "a6704c67ceef2903af72ed38e8fa1b2cf8795c008e41a2d39b7a5a20b5356497"
+  ],
+  "bsdf_transparent_sample": [
+    "kernel/closure/bsdf_transparent",
+    "2c2206a98e5b23be8e50a86e175a3c6e294b565f7eebe05b269d7af0216ce5de"
+  ],
+  "film_write_pass_float3": [
+    "kernel/film/write",
+    "90100812058893ec36086ec65bade0422b9d02dc0259dab901e0816e8fa63bef"
+  ],
+  "film_write_pass_float4": [
+    "kernel/film/write",
+    "e12faa19735d9e5f0c9d1bbb377c071f8ee18c9df8030408469c2897c371729b"
+  ],
+  "integrator_path_init": [
+    "kernel/integrator/state_flow",
+    "029f87ab34f3ccb1e9e514b8f5cd76a295bf4fd09ceb4d4140e6b01531c4c5d8"
+  ],
+  "integrator_path_next": [
+    "kernel/integrator/state_flow",
+    "05d14bf6ee8a0087093fedd87e2cb676cdd89f3b2dd29db42fcc9edeee4cf067"
+  ],
+  "integrator_path_terminate": [
+    "kernel/integrator/state_flow",
+    "01ed0987caaa1d6b85aabc34b010239615abc14629e9cba8ebff42d521ce3af2"
+  ],
+  "integrator_shadow_path_init": [
+    "kernel/integrator/state_flow",
+    "8bd3ca3643a93bab8d523c56d994615e71e47a7b10c84d06b523c83658eb82bd"
+  ],
+  "integrator_shadow_path_next": [
+    "kernel/integrator/state_flow",
+    "593239639d359d50f0a1e6d8ecaf4d5285e37f5d2257e48f5b69474a6c4023b9"
+  ],
+  "integrator_shadow_path_terminate": [
+    "kernel/integrator/state_flow",
+    "421759ed3bb7b5fe83b2de325d7b0cc1991538f3201ae90630cda52f3e283ce4"
+  ],
+  "integrator_init_from_camera": [
+    "kernel/integrator/init_from_camera",
+    "647cea294f2083004ff3ec1c0083c21bf7f0d2d0f9f6bd3363fdc5ab577d92a8"
+  ],
+  "integrator_intersect_closest": [
+    "kernel/integrator/intersect_closest",
+    "f1ce88a193daa6b99667df758e9a7785d425579447752ffae3df667040717616"
+  ],
+  "integrate_intersect_shadow_visibility": [
+    "kernel/integrator/intersect_shadow",
+    "36bbd42de8e8afd2f3380ce6c4eda981a92e04a3638891a6f451319e2cbdd508"
+  ],
+  "integrate_intersect_shadow_opaque": [
+    "kernel/integrator/intersect_shadow",
+    "2c0f129a1626822ac7eaef941f1c6b71514569487e0d9399f2a606b2604a7d33"
+  ],
+  "integrator_intersect_shadow": [
+    "kernel/integrator/intersect_shadow",
+    "93603d5b99ab250fddcfa2136c28f1279ca65556f43cf83f7925fcc1fa753fa5"
+  ],
+  "integrator_shade_shadow": [
+    "kernel/integrator/shade_shadow",
+    "fc7719a11e643c7e4dfe91c6c326ecf8f04476669045e9bcfeabb610f7225a5e"
+  ],
+  "integrator_shade_surface_next_kernel": [
+    "kernel/integrator/shade_surface",
+    "422511b9d2fe9f075212bbb086b54731a8cff2ec91e3b7fbc05468457a8cb692"
+  ],
+  "integrator_shade_surface": [
+    "kernel/integrator/shade_surface",
+    "b0a8556543b9df6a37445fce3f6f516a8f6228b8d1749a4f488ec1e12e1e1f2f"
+  ],
+  "integrator_shade_background": [
+    "kernel/integrator/shade_background",
+    "d728b97e8abc3ce3808896acec8b168a1133978ca550b7fc946823a3979d818e"
+  ],
+  "integrator_megakernel": [
+    "kernel/integrator/megakernel",
+    "dfe929afe0ec78d99a4cb90a2d3b78d54933474a2d4148f7a05f875d636b5165"
+  ],
+  "uint_to_float_excl": [
+    "util/hash",
+    "d7041f5ca2350a8469e58ba2d7996c104ad3e994c5130a790c21b820b6afdc30"
+  ],
+  "hash_hp_uint": [
+    "util/hash",
+    "c40b6a7eeefa13e4db67b96bb801277df7273d3eb7aac1d2508cc28b1ed0b1e3"
+  ],
+  "hash_hp_seeded_uint": [
+    "util/hash",
+    "c70d4a34558778323b7b1613cb4261d1cf821b6c269d9b88eda1c69d41da80d8"
+  ],
+  "hash_hp_float": [
+    "util/hash",
+    "d5254e5b1e5020fc6cac4c6fd407ea9a5de49f6f88ec63af88b6a5d0a9fad5cc"
+  ],
+  "hash_wang_seeded_uint": [
+    "util/hash",
+    "0872cb80331b9fb33999d506b6746b6589132815cf84927fbfbba74888b7b007"
+  ],
+  "hash_shuffle_uint": [
+    "util/hash",
+    "a46e85599322a060844c257c34ca819edbd9d3521490f7f57070e746c4cd6033"
+  ],
+  "hash_iqnt2d": [
+    "util/hash",
+    "e74ddaf22bb65984fb7629b3fa7f9be00378975f27ae45dd014659563938bfdd"
+  ],
+  "reversed_bit_owen": [
+    "kernel/sample/util",
+    "e043230b851ec2e100b25f7f492fa81c718727578777700f3d0ea21d7b07ed33"
+  ],
+  "nested_uniform_scramble": [
+    "kernel/sample/util",
+    "bff6b90ec934c8e55d501fa436db39153adb25231e1cf4eca6343c804659a872"
+  ],
+  "tabulated_sobol_shuffled_sample_index": [
+    "kernel/sample/tabulated_sobol",
+    "83dbea081f1f8ca46ba2232754ace836bcdfdee0651e1e179b2a57ac4c156162"
+  ],
+  "sample_is_class_A": [
+    "kernel/sample/pattern",
+    "4c61ba9cc57005b60edb111ab05811a0fc298095a21a870aec6a42a56eb4ca58"
+  ]
+}

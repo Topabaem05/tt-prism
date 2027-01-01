@@ -1,0 +1,20 @@
+{
+  "devices": [
+    "Apple M5 Pro (GPU - 16 cores)"
+  ],
+  "seconds": [
+    3.739517666050233,
+    1.2789841670310125,
+    1.1626016669906676
+  ],
+  "median": 1.2789841670310125,
+  "size": [
+    256,
+    144
+  ],
+  "bounces": 5,
+  "threshold": 0.009999999776482582,
+  "denoise": false,
+  "samples": 200,
+  "scene": "0bae1b3b00dd925ee71fae94b69df6becbc3ffcea1e4b4b93ce4912437b6a350"
+}

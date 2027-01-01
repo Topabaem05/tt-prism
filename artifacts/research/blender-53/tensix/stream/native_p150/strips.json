@@ -1,0 +1,2578 @@
+{
+  "size": [
+    3840,
+    2160
+  ],
+  "strips": [
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.9346891916356981,
+        "sha256": "ad32e4744d26d91c119f291a8cc2464b7add10de0316f48bc76acc92f791231a"
+      },
+      "sample_counts": {
+        "80": 159961,
+        "96": 9741,
+        "112": 5034,
+        "128": 2963,
+        "144": 1910,
+        "160": 1181,
+        "176": 915,
+        "192": 618,
+        "200": 1997
+      },
+      "mean_spp": 85.819140625,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 100.22295774985105,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "326b14449f9b003f57b82df1ff2d8f69b171129212b498e92136c87c4820c5e8",
+      "scene": "12aea04a6fdae8b2c41725387ed7d693908f544909298d26157b315e2932df69",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 15818184,
+        "secondary": 16601805,
+        "shadow": 2589773,
+        "blocked": 76958,
+        "transparent": 0,
+        "hit": 17188864,
+        "miss": 15231125,
+        "errors": 0,
+        "principled": 17180169,
+        "glass": 8692,
+        "reflection": 2071359,
+        "refraction": 7364,
+        "textured": 12492829,
+        "hair": 10316,
+        "converged": 182323,
+        "multi": 1278306
+      },
+      "y": 0
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.05104278586804867,
+        "sha256": "3f7f3a0102c3af8f8f1f8913ceec9847eac192277ac5a49dc6349ba6e3d4a561"
+      },
+      "sample_counts": {
+        "80": 159560,
+        "96": 9951,
+        "112": 4905,
+        "128": 3003,
+        "144": 1938,
+        "160": 1347,
+        "176": 891,
+        "192": 643,
+        "200": 2082
+      },
+      "mean_spp": 85.96519097222222,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 102.6781929959543,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "f980d0af98e645b777a41cec1442a0302e640fa7d3c682925cd2b1e16d17c136",
+      "scene": "4db63899111cb2457fe85387313304188f7f645dcd69dedd9e6620ad107163e0",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 15845104,
+        "secondary": 16680347,
+        "shadow": 2617046,
+        "blocked": 78594,
+        "transparent": 0,
+        "hit": 17267685,
+        "miss": 15257766,
+        "errors": 0,
+        "principled": 17258552,
+        "glass": 9130,
+        "reflection": 2083013,
+        "refraction": 7736,
+        "textured": 12549701,
+        "hair": 10362,
+        "converged": 182238,
+        "multi": 1327181
+      },
+      "y": 48
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.049952943343669176,
+        "sha256": "f16942eacd8094bfdf85892b535e0adfc5bfc5f2b46c36461891584978cf47d0"
+      },
+      "sample_counts": {
+        "80": 159676,
+        "96": 9910,
+        "112": 4971,
+        "128": 3034,
+        "144": 1940,
+        "160": 1219,
+        "176": 912,
+        "192": 615,
+        "200": 2043
+      },
+      "mean_spp": 85.89483506944444,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 104.49000991415232,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "4dc64028a435b498f8637e61a1acec7f0b17effb9a3c3ea3c62d13498e56c9a0",
+      "scene": "3fa59c1ea5e58ee3476b1ecfbee2389fac4fbf061140312f5fff12b1d10a678f",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 15832136,
+        "secondary": 16715893,
+        "shadow": 2655785,
+        "blocked": 87026,
+        "transparent": 0,
+        "hit": 17310985,
+        "miss": 15237044,
+        "errors": 0,
+        "principled": 17301323,
+        "glass": 9660,
+        "reflection": 2137497,
+        "refraction": 8146,
+        "textured": 12507652,
+        "hair": 10637,
+        "converged": 182277,
+        "multi": 1376461
+      },
+      "y": 96
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.049996734131127596,
+        "sha256": "80c8f85643fd2288f4d38007191438f73527c5aaeb29aad0ba0748f71d6ac7a6"
+      },
+      "sample_counts": {
+        "80": 160628,
+        "96": 9614,
+        "112": 4930,
+        "128": 2878,
+        "144": 1806,
+        "160": 1242,
+        "176": 806,
+        "192": 557,
+        "200": 1859
+      },
+      "mean_spp": 85.574609375,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 104.5726541322656,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "6c0d0b8840cec06331c79dd6b4e70a60319bdd8e1ad49382017dd77bf06ed2db",
+      "scene": "f14e246812b525722a351d1ac4f6477156423748cf1beb2825f78be346cac548",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 15773112,
+        "secondary": 16697691,
+        "shadow": 2687169,
+        "blocked": 87770,
+        "transparent": 0,
+        "hit": 17290711,
+        "miss": 15180092,
+        "errors": 0,
+        "principled": 17280678,
+        "glass": 10028,
+        "reflection": 2146551,
+        "refraction": 8500,
+        "textured": 12453569,
+        "hair": 10558,
+        "converged": 182461,
+        "multi": 1414433
+      },
+      "y": 144
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.04974094405770302,
+        "sha256": "639fc9e908f8ec738409c9fae9eb316938638f7f0b03a6a46844e728dc9a7613"
+      },
+      "sample_counts": {
+        "80": 161383,
+        "96": 9544,
+        "112": 4650,
+        "128": 2797,
+        "144": 1790,
+        "160": 1181,
+        "176": 800,
+        "192": 587,
+        "200": 1588
+      },
+      "mean_spp": 85.30546875,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 105.59431357914582,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "c240878a79cc291e62dcf03f13449a3758be66ae11576dcaad618223f040ecc9",
+      "scene": "e11b8dfe7b149c7257c14fd51cd7c5c7ba75f3130ea5944e842c63e0cc799ca3",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 15723504,
+        "secondary": 16703309,
+        "shadow": 2723633,
+        "blocked": 96487,
+        "transparent": 0,
+        "hit": 17300153,
+        "miss": 15126660,
+        "errors": 0,
+        "principled": 17289824,
+        "glass": 10325,
+        "reflection": 2159909,
+        "refraction": 8763,
+        "textured": 12421522,
+        "hair": 10919,
+        "converged": 182732,
+        "multi": 1467157
+      },
+      "y": 192
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.05110885575413704,
+        "sha256": "f7ea7bb9c773c86b7fdec1a19d8398e753f427c6f5ca2e1b0cb4f94cf120587a"
+      },
+      "sample_counts": {
+        "80": 161786,
+        "96": 9453,
+        "112": 4571,
+        "128": 2774,
+        "144": 1713,
+        "160": 1147,
+        "176": 773,
+        "192": 550,
+        "200": 1553
+      },
+      "mean_spp": 85.17703993055555,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 107.2514151786454,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "09819ac4fbe5738c707b6d8b0df0fbbe57bc6b321dd5af72d7d7ae6bc2a812a4",
+      "scene": "72a0fc8cccfa50d81a28ce6dee7286869646edc264143c010247ca9cb9112234",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 15699832,
+        "secondary": 16781061,
+        "shadow": 2802698,
+        "blocked": 161273,
+        "transparent": 0,
+        "hit": 17402158,
+        "miss": 15078735,
+        "errors": 0,
+        "principled": 17391860,
+        "glass": 10297,
+        "reflection": 2196054,
+        "refraction": 8700,
+        "textured": 12404054,
+        "hair": 10853,
+        "converged": 182767,
+        "multi": 1574819
+      },
+      "y": 240
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.049021642189472914,
+        "sha256": "9c5d89caed4ca24921a3a63cb8aae63ff8362c9fd78f92f6f4d28e056ae120c0"
+      },
+      "sample_counts": {
+        "80": 161605,
+        "96": 9514,
+        "112": 4652,
+        "128": 2735,
+        "144": 1727,
+        "160": 1150,
+        "176": 747,
+        "192": 551,
+        "200": 1639
+      },
+      "mean_spp": 85.23546006944444,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 112.76900144014508,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "763b0e6429fc55c0c1ea1021d598e2b69f5eee81011b8b0c6d9212e61ed90517",
+      "scene": "503943b4a23f9914e6545fa06c2e1f8a30cb4fdc5d301844b559d48b87d83f15",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 15710600,
+        "secondary": 16795335,
+        "shadow": 2909032,
+        "blocked": 263521,
+        "transparent": 0,
+        "hit": 17514433,
+        "miss": 14991502,
+        "errors": 0,
+        "principled": 17504081,
+        "glass": 10349,
+        "reflection": 2135173,
+        "refraction": 8713,
+        "textured": 11991802,
+        "hair": 10980,
+        "converged": 182681,
+        "multi": 1663107
+      },
+      "y": 288
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.054728704039007425,
+        "sha256": "f7871ce27888f8481e69abf63c18411c53d1acd33961fc5e8bcff5c6cb74d11c"
+      },
+      "sample_counts": {
+        "80": 161054,
+        "96": 9561,
+        "112": 4719,
+        "128": 2819,
+        "144": 1864,
+        "160": 1199,
+        "176": 831,
+        "192": 590,
+        "200": 1683
+      },
+      "mean_spp": 85.43797743055555,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 126.25020491657779,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "c4170289bb33084eba1b63abc4c53b98e7fdae89f25e273fd348f59a8cbb3c76",
+      "scene": "75e1bbbd775089980aaa7a46e85b59e6b76a66d4707402ac7503acfbaa3e8ba5",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 15747928,
+        "secondary": 16897404,
+        "shadow": 3237538,
+        "blocked": 623463,
+        "transparent": 0,
+        "hit": 17759597,
+        "miss": 14885735,
+        "errors": 0,
+        "principled": 17749328,
+        "glass": 10267,
+        "reflection": 2128682,
+        "refraction": 8608,
+        "textured": 11288660,
+        "hair": 11204,
+        "converged": 182637,
+        "multi": 1824776
+      },
+      "y": 336
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.051865548361092806,
+        "sha256": "086489e821eb0b67bba8b7b7740336e979cf56dfcc51ad4b97cc1ebd12fafc72"
+      },
+      "sample_counts": {
+        "80": 160004,
+        "96": 9685,
+        "112": 5059,
+        "128": 2940,
+        "144": 1969,
+        "160": 1300,
+        "176": 834,
+        "192": 605,
+        "200": 1924
+      },
+      "mean_spp": 85.78715277777778,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 132.73031371319667,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "821e4c651bb7b7f789fdf4048975c44fe7d46d25169a62b3e3515ff86319497a",
+      "scene": "8fbd02b88b76e66bb50043d0f2899f3b3aaf1b22467ce4ca1f3fb994079f2928",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 15812288,
+        "secondary": 16899720,
+        "shadow": 3260337,
+        "blocked": 638756,
+        "transparent": 0,
+        "hit": 17961693,
+        "miss": 14750315,
+        "errors": 0,
+        "principled": 17951529,
+        "glass": 10161,
+        "reflection": 2120108,
+        "refraction": 8532,
+        "textured": 10246350,
+        "hair": 11516,
+        "converged": 182396,
+        "multi": 1940272
+      },
+      "y": 384
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.05190195795148611,
+        "sha256": "7162b5e0e1abc4a89c917748172299b2439c03adf0d3c5a614f7d4c81204f022"
+      },
+      "sample_counts": {
+        "80": 158134,
+        "96": 10202,
+        "112": 5241,
+        "128": 3064,
+        "144": 1983,
+        "160": 1441,
+        "176": 992,
+        "192": 743,
+        "200": 2520
+      },
+      "mean_spp": 86.51614583333334,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 177.45997134502977,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "494bb02202436d69442bc6a30333802106147341e813e38ba82b588759dcc41e",
+      "scene": "991237c71bbca48575d12f9ca486103302bdbf0b3a6cb13484e1d7aea551792d",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 15946656,
+        "secondary": 17028810,
+        "shadow": 3716298,
+        "blocked": 683208,
+        "transparent": 0,
+        "hit": 18255603,
+        "miss": 14719863,
+        "errors": 0,
+        "principled": 18245575,
+        "glass": 10017,
+        "reflection": 2088939,
+        "refraction": 8418,
+        "textured": 8667719,
+        "hair": 13518,
+        "converged": 181800,
+        "multi": 2060645
+      },
+      "y": 432
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.0533206514082849,
+        "sha256": "8065e6679559cf924ba81fb678451af6ad33dd14a7dfb10ff7b51f605bd7f3f3"
+      },
+      "sample_counts": {
+        "80": 159684,
+        "96": 9748,
+        "112": 4847,
+        "128": 2944,
+        "144": 1971,
+        "160": 1300,
+        "176": 912,
+        "192": 629,
+        "200": 2285
+      },
+      "mean_spp": 86.04778645833333,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 252.33244722057134,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "09877bec5e36405053077334a4bca57afaf466ddc46452ce7d005ab66a162f53",
+      "scene": "ba620799584136f5f63cb38d27d9c8a9a98de1575f54b8904c6cb80180258e5a",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 15860328,
+        "secondary": 17468203,
+        "shadow": 4644355,
+        "blocked": 1044632,
+        "transparent": 0,
+        "hit": 18682886,
+        "miss": 14645645,
+        "errors": 0,
+        "principled": 18672813,
+        "glass": 10060,
+        "reflection": 2085025,
+        "refraction": 8388,
+        "textured": 7917252,
+        "hair": 16131,
+        "converged": 182035,
+        "multi": 2496180
+      },
+      "y": 480
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.05217638425529003,
+        "sha256": "3e3882cb0187dc8a934832157617b9fd63f7be050604bba013b0afa9843ff325"
+      },
+      "sample_counts": {
+        "80": 160851,
+        "96": 9320,
+        "112": 4797,
+        "128": 2802,
+        "144": 1786,
+        "160": 1213,
+        "176": 842,
+        "192": 636,
+        "200": 2073
+      },
+      "mean_spp": 85.6927517361111,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 237.7560460618697,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "b4fec9e25667ee3ae8ea4155e9b3ca105251e142d8869079d5e514b6f1e11bf4",
+      "scene": "c50d6f31f413467188fdd9cd14558ec7c6132089de2205b424f1f98aed7dce51",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 15794888,
+        "secondary": 17170852,
+        "shadow": 4772605,
+        "blocked": 1065778,
+        "transparent": 0,
+        "hit": 18403480,
+        "miss": 14562260,
+        "errors": 0,
+        "principled": 18392485,
+        "glass": 10985,
+        "reflection": 2055160,
+        "refraction": 9025,
+        "textured": 7713609,
+        "hair": 14992,
+        "converged": 182247,
+        "multi": 2307016
+      },
+      "y": 528
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.051162511110305786,
+        "sha256": "5be8eac51876e57e8867d0a01bef99e8c4fc07300734975bb28681d4975931d0"
+      },
+      "sample_counts": {
+        "80": 158082,
+        "96": 10029,
+        "112": 5104,
+        "128": 3174,
+        "144": 2151,
+        "160": 1399,
+        "176": 993,
+        "192": 752,
+        "200": 2636
+      },
+      "mean_spp": 86.62760416666667,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 238.1084677549079,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "8cfe86ed0a5c01f57296000705177984f4c511a736b5817dac762d7a988759aa",
+      "scene": "79de8390508948238083963049ea869a6b0bb095afa6ffa36793954d1d0c77b4",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 15967200,
+        "secondary": 17384233,
+        "shadow": 4735445,
+        "blocked": 954531,
+        "transparent": 0,
+        "hit": 18739716,
+        "miss": 14611717,
+        "errors": 0,
+        "principled": 18723328,
+        "glass": 16287,
+        "reflection": 2093675,
+        "refraction": 9988,
+        "textured": 7711505,
+        "hair": 18692,
+        "converged": 181684,
+        "multi": 2450802
+      },
+      "y": 576
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.05244315089657903,
+        "sha256": "6c0e1b3c3bf72b81ee5902ff258459f31e10940931616725eef7bee0e65717ff"
+      },
+      "sample_counts": {
+        "80": 153797,
+        "96": 11187,
+        "112": 5759,
+        "128": 3558,
+        "144": 2381,
+        "160": 1662,
+        "176": 1175,
+        "192": 896,
+        "200": 3905
+      },
+      "mean_spp": 88.14431423611111,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 267.9189894539304,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "918fc973920b6bd546907390664f7d0173f33055ba9f00da794f0f96446eeb0c",
+      "scene": "2fb2d765427047e7cc5552686e401ef1df9a0fe7bc5138fbe2fd9661d799b92a",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 16246760,
+        "secondary": 18555271,
+        "shadow": 5167362,
+        "blocked": 1423423,
+        "transparent": 0,
+        "hit": 20020796,
+        "miss": 14781235,
+        "errors": 0,
+        "principled": 19998283,
+        "glass": 19845,
+        "reflection": 2250229,
+        "refraction": 11072,
+        "textured": 8001032,
+        "hair": 22630,
+        "converged": 180415,
+        "multi": 3314971
+      },
+      "y": 624
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.050840656738728285,
+        "sha256": "8f7d23493d6929de471f5c2b7df87c70ddc28c8d85d7c4d6d8f8bb989d256ef3"
+      },
+      "sample_counts": {
+        "80": 154875,
+        "96": 10915,
+        "112": 5677,
+        "128": 3514,
+        "144": 2287,
+        "160": 1608,
+        "176": 1179,
+        "192": 917,
+        "200": 3348
+      },
+      "mean_spp": 87.69114583333334,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 257.9471660689451,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "4fda6c9aa87ee41e64e11cda785dc551ede8ea6aa2d17adb72e38d4441df8ae0",
+      "scene": "4ae6cb25f9e3756f7e5bcca065a18037d5690abe97b4ffc02a1d6996b0aed8a5",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 16163232,
+        "secondary": 18211313,
+        "shadow": 5222633,
+        "blocked": 1051785,
+        "transparent": 0,
+        "hit": 19703333,
+        "miss": 14671212,
+        "errors": 0,
+        "principled": 19686052,
+        "glass": 17157,
+        "reflection": 2186745,
+        "refraction": 10807,
+        "textured": 7438640,
+        "hair": 22663,
+        "converged": 180972,
+        "multi": 3113293
+      },
+      "y": 672
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.052741074934601784,
+        "sha256": "d4714d863f85120afb1059390551c9158d12df40487b0e6f035b660b29a1d375"
+      },
+      "sample_counts": {
+        "80": 152312,
+        "96": 11715,
+        "112": 6192,
+        "128": 3706,
+        "144": 2580,
+        "160": 1793,
+        "176": 1292,
+        "192": 938,
+        "200": 3792
+      },
+      "mean_spp": 88.44270833333333,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 266.0950065879151,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "e4fc1eefbeeb4a5e67f69a7b2766c8a7d399ef6c69a744d4c9d0699b94754806",
+      "scene": "c5576006785faf0b8258d89aafed94437cd2149c3ece19280183dddc8b548c85",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 16301760,
+        "secondary": 18147522,
+        "shadow": 4895214,
+        "blocked": 944971,
+        "transparent": 0,
+        "hit": 20293678,
+        "miss": 14155604,
+        "errors": 0,
+        "principled": 20269098,
+        "glass": 24482,
+        "reflection": 2149352,
+        "refraction": 11680,
+        "textured": 6095990,
+        "hair": 20082,
+        "converged": 180528,
+        "multi": 3458637
+      },
+      "y": 720
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.05219317274168134,
+        "sha256": "31af0f8f33d23510505005e5f4195babf7ce4cb6219ac3d2f019d5e96611adfd"
+      },
+      "sample_counts": {
+        "80": 155518,
+        "96": 10694,
+        "112": 5712,
+        "128": 3500,
+        "144": 2276,
+        "160": 1489,
+        "176": 1221,
+        "192": 775,
+        "200": 3135
+      },
+      "mean_spp": 87.41584201388889,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 272.21897625317797,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "01dad29eae834420feb54fa8c057429f244ee9b543dc3fe66333522e6ba58d87",
+      "scene": "807cb561ddc350763063c5a1d1c3f67377b19527ca8bdd4232f305f4f9867c0f",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 16112488,
+        "secondary": 19075915,
+        "shadow": 5426266,
+        "blocked": 1580452,
+        "transparent": 0,
+        "hit": 20874153,
+        "miss": 14314250,
+        "errors": 0,
+        "principled": 20636209,
+        "glass": 237857,
+        "reflection": 2234540,
+        "refraction": 207339,
+        "textured": 5677715,
+        "hair": 19826,
+        "converged": 181185,
+        "multi": 4101018
+      },
+      "y": 768
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.05265558511018753,
+        "sha256": "e31826cb1edff098bca29b3eab394d4a86fe3bb95330faef1042987a538556d9"
+      },
+      "sample_counts": {
+        "80": 153525,
+        "96": 10973,
+        "112": 5700,
+        "128": 3546,
+        "144": 2380,
+        "160": 1683,
+        "176": 1197,
+        "192": 941,
+        "200": 4375
+      },
+      "mean_spp": 88.46592881944444,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 270.8621858190745,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "29ef504685795950d0120554e62b1de7ebe31e6634e1544f4553b837b50dcc03",
+      "scene": "1dc7ea888be5d53883f2c91de2829b596af2e2a28b805cb0cfb44009c7a794b4",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 16306040,
+        "secondary": 20525358,
+        "shadow": 6878976,
+        "blocked": 2283797,
+        "transparent": 0,
+        "hit": 22116943,
+        "miss": 14714455,
+        "errors": 0,
+        "principled": 20727455,
+        "glass": 1389410,
+        "reflection": 2373485,
+        "refraction": 1287781,
+        "textured": 7197792,
+        "hair": 21513,
+        "converged": 179945,
+        "multi": 5188501
+      },
+      "y": 816
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.0500889178365469,
+        "sha256": "29edfcff4411e5f748cb4e5b00d4615effe6d50b4cf924bdbd1f862a45f3ced5"
+      },
+      "sample_counts": {
+        "80": 153760,
+        "96": 10721,
+        "112": 5582,
+        "128": 3435,
+        "144": 2341,
+        "160": 1602,
+        "176": 1220,
+        "192": 924,
+        "200": 4735
+      },
+      "mean_spp": 88.58198784722222,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 279.2233696980402,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "2a147a21bd9c8a288c9c8542381402d9a7e3642c309d3340ac49fc381fabc382",
+      "scene": "c470900b6fe187014406b24dee5c67dbce3a4e698e634d9eb978db96325f64d3",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 16327432,
+        "secondary": 20968655,
+        "shadow": 8683729,
+        "blocked": 2920993,
+        "transparent": 0,
+        "hit": 22678264,
+        "miss": 14617823,
+        "errors": 0,
+        "principled": 21263192,
+        "glass": 1414966,
+        "reflection": 2435551,
+        "refraction": 1308583,
+        "textured": 6883381,
+        "hair": 25834,
+        "converged": 179585,
+        "multi": 5604380
+      },
+      "y": 864
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.04964765626937151,
+        "sha256": "2114a4ea529a0bbd360d03308c6fbc139554985e6f71a90fab5d6ecd8e38d017"
+      },
+      "sample_counts": {
+        "80": 154474,
+        "96": 10463,
+        "112": 5637,
+        "128": 3452,
+        "144": 2300,
+        "160": 1672,
+        "176": 1210,
+        "192": 861,
+        "200": 4251
+      },
+      "mean_spp": 88.23111979166667,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 316.25626747496426,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "b9b5e356b7495f52e2ec05b2ad257058d32a1fec49803bd98b1fdf8f3504cb2e",
+      "scene": "28d03327b5001b6d7426f24e59a8b76c5bd33d0d4eab95f58eb27f07869135de",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 16262760,
+        "secondary": 20656131,
+        "shadow": 9756494,
+        "blocked": 3401691,
+        "transparent": 0,
+        "hit": 22554770,
+        "miss": 14364121,
+        "errors": 0,
+        "principled": 21914827,
+        "glass": 639238,
+        "reflection": 2439014,
+        "refraction": 586036,
+        "textured": 6438152,
+        "hair": 33508,
+        "converged": 180069,
+        "multi": 5431782
+      },
+      "y": 912
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.04879986308515072,
+        "sha256": "b07e32cd8e7070a4ee543c90130787cac660b7bc43bb71a0b905432d6bace822"
+      },
+      "sample_counts": {
+        "80": 153161,
+        "96": 10653,
+        "112": 5852,
+        "128": 3564,
+        "144": 2494,
+        "160": 1749,
+        "176": 1307,
+        "192": 1053,
+        "200": 4487
+      },
+      "mean_spp": 88.7357204861111,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 363.9007957819849,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "78ba4de0ee0d1734cb6344fa3ae0c442414bfb396f7ebf8e4b61a57f8d95f36f",
+      "scene": "464f5e2bd3da545ca047e76a0390bb48dfa8742249221e083a74e7008bd865a4",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 16355768,
+        "secondary": 21177470,
+        "shadow": 10136218,
+        "blocked": 2607163,
+        "transparent": 0,
+        "hit": 23537384,
+        "miss": 13995854,
+        "errors": 0,
+        "principled": 23309816,
+        "glass": 220868,
+        "reflection": 2493874,
+        "refraction": 196974,
+        "textured": 6235286,
+        "hair": 40056,
+        "converged": 179833,
+        "multi": 6113153
+      },
+      "y": 960
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.05028087738901377,
+        "sha256": "89f569f57ef5dfb636d0df5a512bde84cbd7c155f60b372ff59ad0b045622b3d"
+      },
+      "sample_counts": {
+        "80": 152760,
+        "96": 10623,
+        "112": 5801,
+        "128": 3629,
+        "144": 2543,
+        "160": 1789,
+        "176": 1308,
+        "192": 1071,
+        "200": 4796
+      },
+      "mean_spp": 88.98819444444445,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 386.6583825359121,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "359a1bc2383d20688db7add8f7eb2da62d68c470f3fc5d785ef882935d9459e0",
+      "scene": "ebf0e681cd71c2697a2457a44aa00a516af19c81310dabba1a99472aa8d7351a",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 16402304,
+        "secondary": 21810209,
+        "shadow": 10353465,
+        "blocked": 2637527,
+        "transparent": 0,
+        "hit": 24114159,
+        "miss": 14098354,
+        "errors": 0,
+        "principled": 23510676,
+        "glass": 302770,
+        "reflection": 2547953,
+        "refraction": 273871,
+        "textured": 6711180,
+        "hair": 41635,
+        "converged": 179524,
+        "multi": 6528147
+      },
+      "y": 1008
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.04659094801172614,
+        "sha256": "e60ef43b2a82d00d1d3e4817cf80ea59fef9163353b490582706779da1ea7276"
+      },
+      "sample_counts": {
+        "80": 155110,
+        "96": 10221,
+        "112": 5297,
+        "128": 3211,
+        "144": 2330,
+        "160": 1663,
+        "176": 1240,
+        "192": 949,
+        "200": 4299
+      },
+      "mean_spp": 88.19518229166667,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 338.37674815999344,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "e35a86f4f2f8021d0deb0df2c169fa053a3bd132b2f44bdd753c0fccd2f80c88",
+      "scene": "3ad83b1067aba10a8679f813023cfa294f01c996bd8513b51248ecc679ede4e6",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 16256136,
+        "secondary": 21691311,
+        "shadow": 10401686,
+        "blocked": 2500219,
+        "transparent": 0,
+        "hit": 23716589,
+        "miss": 14230858,
+        "errors": 0,
+        "principled": 22858059,
+        "glass": 392318,
+        "reflection": 2540580,
+        "refraction": 346042,
+        "textured": 7399095,
+        "hair": 39779,
+        "converged": 180021,
+        "multi": 6390737
+      },
+      "y": 1056
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.05003032274544239,
+        "sha256": "29b24a5a2557ce3e0921f965bfee1173ebbe60950b3c8018b58de125cc0fa65d"
+      },
+      "sample_counts": {
+        "80": 153456,
+        "96": 10317,
+        "112": 5598,
+        "128": 3493,
+        "144": 2445,
+        "160": 1720,
+        "176": 1287,
+        "192": 971,
+        "200": 5033
+      },
+      "mean_spp": 88.90959201388888,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 382.7584643741138,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "d0e2d9c561b405ca044dc0e310d270fdc71b5ab2ebb05a4e8c051003b2932456",
+      "scene": "e7e65505263a9b09dff963844f5dd286afa778a36d5b7ff35b430f11ba3d5ccc",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 16387816,
+        "secondary": 22548047,
+        "shadow": 11265236,
+        "blocked": 3192878,
+        "transparent": 0,
+        "hit": 24554663,
+        "miss": 14381200,
+        "errors": 0,
+        "principled": 23445688,
+        "glass": 1079346,
+        "reflection": 2774493,
+        "refraction": 875496,
+        "textured": 7553541,
+        "hair": 41457,
+        "converged": 179287,
+        "multi": 6990103
+      },
+      "y": 1104
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.048080979846417904,
+        "sha256": "9e8ff472eaac29ad2045708e796bbde588e2196703d49becd1d741170c687bfd"
+      },
+      "sample_counts": {
+        "80": 154689,
+        "96": 10196,
+        "112": 5405,
+        "128": 3344,
+        "144": 2406,
+        "160": 1711,
+        "176": 1208,
+        "192": 955,
+        "200": 4406
+      },
+      "mean_spp": 88.35026041666667,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 422.5737426667474,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "9599c06dc248805eff53d57c5e067c74f0bb59a046133d4ea364c3ca6862527f",
+      "scene": "ea4497c89cb0a269aa0e267f5e7ec8ca8b221699580248fde6c6184511bb071f",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 16284720,
+        "secondary": 22442063,
+        "shadow": 11586891,
+        "blocked": 3518206,
+        "transparent": 0,
+        "hit": 24514410,
+        "miss": 14212373,
+        "errors": 0,
+        "principled": 23492131,
+        "glass": 1021785,
+        "reflection": 2814432,
+        "refraction": 746835,
+        "textured": 7779738,
+        "hair": 53568,
+        "converged": 179914,
+        "multi": 6991598
+      },
+      "y": 1152
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.049219157081097364,
+        "sha256": "921da29e4d3466e93e60895abe380065681f4cf7b93ebe0584a6f8b186e218fe"
+      },
+      "sample_counts": {
+        "80": 156237,
+        "96": 9885,
+        "112": 5159,
+        "128": 3289,
+        "144": 2242,
+        "160": 1603,
+        "176": 1155,
+        "192": 844,
+        "200": 3906
+      },
+      "mean_spp": 87.74184027777778,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 477.6088605658151,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "80e4fc2cb9d7ba54f1f54d0a355be57f3e42cb3bf4a1c642125d37994bf7a0d5",
+      "scene": "231b66aefd887663a73e7c7e7264381034557eeafe097726a02313f4dfd00231",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 16172576,
+        "secondary": 22180384,
+        "shadow": 11795238,
+        "blocked": 3574946,
+        "transparent": 0,
+        "hit": 24498409,
+        "miss": 13854551,
+        "errors": 0,
+        "principled": 23862269,
+        "glass": 635706,
+        "reflection": 2755866,
+        "refraction": 422335,
+        "textured": 9394820,
+        "hair": 54508,
+        "converged": 180414,
+        "multi": 6963748
+      },
+      "y": 1200
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.05083398288115859,
+        "sha256": "42193e86f655968f8a4c8a0a09eac64197c79b08d7ce4b83b1d02b651096181c"
+      },
+      "sample_counts": {
+        "80": 159779,
+        "96": 8705,
+        "112": 4646,
+        "128": 2862,
+        "144": 1867,
+        "160": 1351,
+        "176": 997,
+        "192": 777,
+        "200": 3336
+      },
+      "mean_spp": 86.70546875,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 467.1259273290634,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "fd0e9b16d7013c438d7820694bd8c4a422c957270b795b566076fb156ace529a",
+      "scene": "0423c4c9da7ef290ffcc6e75f527b9aefb26591f01952469ae336a3b88a69e2c",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 15981552,
+        "secondary": 22193516,
+        "shadow": 12039289,
+        "blocked": 2668238,
+        "transparent": 0,
+        "hit": 24328196,
+        "miss": 13846872,
+        "errors": 0,
+        "principled": 23213693,
+        "glass": 1114124,
+        "reflection": 2807390,
+        "refraction": 821176,
+        "textured": 9793663,
+        "hair": 55942,
+        "converged": 180984,
+        "multi": 7082655
+      },
+      "y": 1248
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.05160810612142086,
+        "sha256": "de8d87b12e4d1603c3e8f53055263e9100fe3a898b77de8652bc97ff069acec0"
+      },
+      "sample_counts": {
+        "80": 160481,
+        "96": 8376,
+        "112": 4551,
+        "128": 2775,
+        "144": 1815,
+        "160": 1339,
+        "176": 949,
+        "192": 754,
+        "200": 3280
+      },
+      "mean_spp": 86.5390625,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 437.4335185168311,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "b493156e88043fa5e397cef61ad475f63dccd0671414c228c3a43faf8a486902",
+      "scene": "33d1fb3307d5a8ea1b63f6a9a234e3bd17938072b1a1b5287ace7d127d475294",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 15950880,
+        "secondary": 21996478,
+        "shadow": 12299000,
+        "blocked": 2939994,
+        "transparent": 0,
+        "hit": 24234671,
+        "miss": 13712687,
+        "errors": 0,
+        "principled": 23280497,
+        "glass": 953772,
+        "reflection": 2800101,
+        "refraction": 663478,
+        "textured": 10056782,
+        "hair": 56920,
+        "converged": 181040,
+        "multi": 6979871
+      },
+      "y": 1296
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.05083973193541169,
+        "sha256": "0a994885b4bc4068e22841e13faa14b9103c57d1f3568369407eb94b1e7696e6"
+      },
+      "sample_counts": {
+        "80": 161912,
+        "96": 7796,
+        "112": 4211,
+        "128": 2649,
+        "144": 1751,
+        "160": 1244,
+        "176": 888,
+        "192": 711,
+        "200": 3158
+      },
+      "mean_spp": 86.19609375,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 471.39159680716693,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "bf89b85bf30314b3747d34b63762d081d22f217888e27927c9af6ecad2c6bf1e",
+      "scene": "b83898047f742e41a2233e9be1904fa3c3e199ddb47c17f05899b999d496c742",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 15887664,
+        "secondary": 21923053,
+        "shadow": 12455188,
+        "blocked": 3014944,
+        "transparent": 0,
+        "hit": 24234251,
+        "miss": 13576466,
+        "errors": 0,
+        "principled": 23603685,
+        "glass": 630175,
+        "reflection": 2679737,
+        "refraction": 477956,
+        "textured": 9627290,
+        "hair": 236346,
+        "converged": 181162,
+        "multi": 6980566
+      },
+      "y": 1344
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.04756414471194148,
+        "sha256": "15b212f4bdb0e3f2c7fd052b2e1ae4ed0033ba97e536ea2c5e2eedcb2aed06e2"
+      },
+      "sample_counts": {
+        "80": 158286,
+        "96": 8798,
+        "112": 4662,
+        "128": 2999,
+        "144": 1949,
+        "160": 1486,
+        "176": 1090,
+        "192": 848,
+        "200": 4202
+      },
+      "mean_spp": 87.49444444444444,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 481.9456180217676,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "ba69f92e3916ff6240208dcfcc8df21d648308567b8b7c3669e2a72a1f0465a9",
+      "scene": "df5cdabd196314eacac9ddfdaa6f8fddb8840c771b68c31554596cefd7a216c3",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 16126976,
+        "secondary": 22693671,
+        "shadow": 12764175,
+        "blocked": 3177451,
+        "transparent": 0,
+        "hit": 25332708,
+        "miss": 13487939,
+        "errors": 0,
+        "principled": 24447419,
+        "glass": 884650,
+        "reflection": 2748367,
+        "refraction": 705298,
+        "textured": 10270501,
+        "hair": 336987,
+        "converged": 180118,
+        "multi": 7638432
+      },
+      "y": 1392
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.051374184899032116,
+        "sha256": "2e9d4347d4ef3d434fab67ed53e037dfc0845793d72055a6e3a1f57c47edacb2"
+      },
+      "sample_counts": {
+        "80": 156363,
+        "96": 9482,
+        "112": 5068,
+        "128": 3245,
+        "144": 2161,
+        "160": 1596,
+        "176": 1210,
+        "192": 927,
+        "200": 4268
+      },
+      "mean_spp": 87.96319444444444,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 506.41638682596385,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "89d7e875b5c0a1c980289cc4cf0c04f60d6d424b15da1f05e2fa2b1ec5405ce4",
+      "scene": "94310331f04b7d82af7b4096ad87e91e47baf411ddcdb17f440f7c458d6e3552",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 16213376,
+        "secondary": 22725061,
+        "shadow": 13644829,
+        "blocked": 4015146,
+        "transparent": 0,
+        "hit": 25901103,
+        "miss": 13037334,
+        "errors": 0,
+        "principled": 25097881,
+        "glass": 802470,
+        "reflection": 2605241,
+        "refraction": 712087,
+        "textured": 10076947,
+        "hair": 334357,
+        "converged": 180052,
+        "multi": 8000660
+      },
+      "y": 1440
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.050649361684918404,
+        "sha256": "833494dc0eb67254604dffe3e6a59222302210688b1690ed69a58a86a7b8b85c"
+      },
+      "sample_counts": {
+        "80": 156258,
+        "96": 9663,
+        "112": 5101,
+        "128": 3275,
+        "144": 2108,
+        "160": 1590,
+        "176": 1168,
+        "192": 914,
+        "200": 4243
+      },
+      "mean_spp": 87.925390625,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 500.06819277629256,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "82bc053130495d81d90d64c43a1868918b543308202e2005b7ca9102a1ae5ac6",
+      "scene": "253f909e504e3424c135689ae82aa9ebadbba34e487018a5504acd8d43e56731",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 16206408,
+        "secondary": 22262647,
+        "shadow": 14174661,
+        "blocked": 4250563,
+        "transparent": 0,
+        "hit": 26036514,
+        "miss": 12432541,
+        "errors": 0,
+        "principled": 25586415,
+        "glass": 449479,
+        "reflection": 2505324,
+        "refraction": 367126,
+        "textured": 8512548,
+        "hair": 190240,
+        "converged": 180077,
+        "multi": 7911869
+      },
+      "y": 1488
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.04758048616349697,
+        "sha256": "8bd1e65ac99ce88065c3efe31fa14228db3acf870d5820c9b33b60cae79e5a53"
+      },
+      "sample_counts": {
+        "80": 154375,
+        "96": 9818,
+        "112": 5398,
+        "128": 3400,
+        "144": 2379,
+        "160": 1655,
+        "176": 1206,
+        "192": 1003,
+        "200": 5086
+      },
+      "mean_spp": 88.76796875,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 536.2698059910908,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "89fd89549da9b59ea1cf44f1dd3339b0f1b754db581b36563f52a51705168a09",
+      "scene": "50aac071313ac19335a3de7aeb01400995c44697b867da2e894894fedd2a468e",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 16361712,
+        "secondary": 23505020,
+        "shadow": 14922706,
+        "blocked": 4682363,
+        "transparent": 0,
+        "hit": 27549269,
+        "miss": 12317463,
+        "errors": 0,
+        "principled": 26821800,
+        "glass": 726957,
+        "reflection": 2638685,
+        "refraction": 613579,
+        "textured": 9506053,
+        "hair": 330051,
+        "converged": 179234,
+        "multi": 8959404
+      },
+      "y": 1536
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.05128462007269263,
+        "sha256": "b754d4d284d19efdadb8053f7d61ef5f22aef7c0763b50a032f10d42c990a4de"
+      },
+      "sample_counts": {
+        "80": 154698,
+        "96": 9668,
+        "112": 5163,
+        "128": 3325,
+        "144": 2320,
+        "160": 1679,
+        "176": 1257,
+        "192": 1000,
+        "200": 5210
+      },
+      "mean_spp": 88.79001736111111,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 567.0903374557383,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "1ca1553362b7db6e9bb8bb439840163160f0e51bd863871341fbdf83ac5ee572",
+      "scene": "d10f79a99bdd95c5b5e9171cfa81136a3c95b504f6d12eb01569a2904c99c3d7",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 16365776,
+        "secondary": 23556780,
+        "shadow": 15600306,
+        "blocked": 4786308,
+        "transparent": 0,
+        "hit": 27601080,
+        "miss": 12321476,
+        "errors": 0,
+        "principled": 27000089,
+        "glass": 600595,
+        "reflection": 2596241,
+        "refraction": 549875,
+        "textured": 8021011,
+        "hair": 618985,
+        "converged": 179110,
+        "multi": 8934223
+      },
+      "y": 1584
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.04851224506273866,
+        "sha256": "26d60b9f41a6b4455c79077bcc5342188da55e52bcd214eea60f6e656497e386"
+      },
+      "sample_counts": {
+        "80": 156615,
+        "96": 9440,
+        "112": 5012,
+        "128": 3192,
+        "144": 2109,
+        "160": 1629,
+        "176": 1206,
+        "192": 854,
+        "200": 4263
+      },
+      "mean_spp": 87.88259548611111,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 505.62224791990593,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "2b2531daa2bbd05d894ecd689387a1b3e88f25721b66c8ef666c55813563c7af",
+      "scene": "0b9ff855d4d5eede6fc019ed71a14d334d408a825dc64b9afe748d71940daa2c",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 16198520,
+        "secondary": 23270051,
+        "shadow": 15682748,
+        "blocked": 4139281,
+        "transparent": 0,
+        "hit": 27418702,
+        "miss": 12049869,
+        "errors": 0,
+        "principled": 27179999,
+        "glass": 238483,
+        "reflection": 2720133,
+        "refraction": 203070,
+        "textured": 6297881,
+        "hair": 793419,
+        "converged": 180057,
+        "multi": 8799184
+      },
+      "y": 1632
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.04963890789076686,
+        "sha256": "b14f49f372687260b2d61f206d452dde61ae26769745b5bdba25e1a3038bdd5d"
+      },
+      "sample_counts": {
+        "80": 157260,
+        "96": 9072,
+        "112": 4917,
+        "128": 3197,
+        "144": 2125,
+        "160": 1529,
+        "176": 1161,
+        "192": 863,
+        "200": 4196
+      },
+      "mean_spp": 87.73602430555556,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 510.8348855022341,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "b52e3ae11d9bcf9444d8fd228b53d0c49314c43bec8debe3a8067cd3f5633490",
+      "scene": "b796b310c978ce9c56708648187d36e799ac51a4a0986347e65c814d02039d2e",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 16171504,
+        "secondary": 23218773,
+        "shadow": 15787567,
+        "blocked": 4386924,
+        "transparent": 0,
+        "hit": 27376858,
+        "miss": 12013419,
+        "errors": 0,
+        "principled": 27298366,
+        "glass": 78390,
+        "reflection": 2819714,
+        "refraction": 57381,
+        "textured": 4994357,
+        "hair": 624531,
+        "converged": 180124,
+        "multi": 8766283
+      },
+      "y": 1680
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.04350405279546976,
+        "sha256": "a577d2f83094f1a6de06a540ae3c978bc5c7222f6ad3a62194d1bb5460fc08ad"
+      },
+      "sample_counts": {
+        "80": 156273,
+        "96": 9468,
+        "112": 5031,
+        "128": 3202,
+        "144": 2304,
+        "160": 1606,
+        "176": 1207,
+        "192": 883,
+        "200": 4346
+      },
+      "mean_spp": 88.02083333333333,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 510.1848895819858,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "afb587902fd0ea741fd010e658ddf4cf328e79dbb1b93dbfef58eca3a29a015f",
+      "scene": "2334caefcb46c342ed44ef4c75cbf53d646b536abffffa431a87a84a65d6f4ce",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 16224000,
+        "secondary": 23663053,
+        "shadow": 14755626,
+        "blocked": 4194759,
+        "transparent": 0,
+        "hit": 27740557,
+        "miss": 12146496,
+        "errors": 0,
+        "principled": 27454070,
+        "glass": 286396,
+        "reflection": 2984526,
+        "refraction": 165413,
+        "textured": 5686061,
+        "hair": 854967,
+        "converged": 179974,
+        "multi": 9011525
+      },
+      "y": 1728
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.04857285460457206,
+        "sha256": "43d88a11911158741da9f4dbe88a50deec184595e923a85e84ffca10e3465bfd"
+      },
+      "sample_counts": {
+        "80": 153420,
+        "96": 9857,
+        "112": 5388,
+        "128": 3498,
+        "144": 2491,
+        "160": 1836,
+        "176": 1396,
+        "192": 1085,
+        "200": 5349
+      },
+      "mean_spp": 89.23259548611111,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 513.4030421860516,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "bc5ba4060e12d0d1bd07e4043f112cfe38391819bb974bbc494b5b64835ea037",
+      "scene": "7f66dd52bf8eac50b2a99792ca8274617cedc0acc5ddc4977dab2d44c532baf4",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 16447352,
+        "secondary": 22309668,
+        "shadow": 14271636,
+        "blocked": 3991876,
+        "transparent": 0,
+        "hit": 25994629,
+        "miss": 12762391,
+        "errors": 0,
+        "principled": 25736525,
+        "glass": 257913,
+        "reflection": 2787934,
+        "refraction": 151314,
+        "textured": 4590127,
+        "hair": 353433,
+        "converged": 178971,
+        "multi": 7553147
+      },
+      "y": 1776
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.0523014129139483,
+        "sha256": "6f8f7ef0088703c04dc991f2d9cf85d1874e7c2a800e1a0ab2520d23f8859a51"
+      },
+      "sample_counts": {
+        "80": 156561,
+        "96": 8825,
+        "112": 4875,
+        "128": 3177,
+        "144": 2213,
+        "160": 1572,
+        "176": 1235,
+        "192": 925,
+        "200": 4937
+      },
+      "mean_spp": 88.3099392361111,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 542.1490383660421,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "9eb3c77777e9ba8f331992ccaacdd18bb8962bc15c313c641e844bbed7de32a5",
+      "scene": "04036b6a7b7b2aa36d6642e980ed9d4976f6ca0120064de7bfdd29ba0d13ffcb",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 16277288,
+        "secondary": 20006856,
+        "shadow": 15063690,
+        "blocked": 3663491,
+        "transparent": 0,
+        "hit": 23755434,
+        "miss": 12528710,
+        "errors": 0,
+        "principled": 23731985,
+        "glass": 23188,
+        "reflection": 2366067,
+        "refraction": 18799,
+        "textured": 1442923,
+        "hair": 139301,
+        "converged": 179383,
+        "multi": 5878353
+      },
+      "y": 1824
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.050498823169618845,
+        "sha256": "fb02b139a9e47ca2882ba9918cc6d425bdc405532d326f2efd9cd2ad1cfe12f7"
+      },
+      "sample_counts": {
+        "80": 161239,
+        "96": 7382,
+        "112": 4017,
+        "128": 2577,
+        "144": 1869,
+        "160": 1345,
+        "176": 989,
+        "192": 803,
+        "200": 4099
+      },
+      "mean_spp": 86.913671875,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 540.5253130528145,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "917d7155539071cbadea4c4dcbdaa801a9c98575a66c32c6984db5a7c3b107ba",
+      "scene": "bbf836bfe54d7a818af02e6d4865633ba2df9676ca88d0b088dd7f8a0b01a506",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 16019928,
+        "secondary": 18588668,
+        "shadow": 15281926,
+        "blocked": 2530403,
+        "transparent": 0,
+        "hit": 22153717,
+        "miss": 12454879,
+        "errors": 0,
+        "principled": 22153109,
+        "glass": 442,
+        "reflection": 2083829,
+        "refraction": 329,
+        "textured": 201149,
+        "hair": 82450,
+        "converged": 180221,
+        "multi": 4776708
+      },
+      "y": 1872
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.0519481198862195,
+        "sha256": "66ce645a85c4e2945fb8d7b38e9b66cd8c11c5c70659a2a5731c6fe6c064bf25"
+      },
+      "sample_counts": {
+        "80": 161148,
+        "96": 7301,
+        "112": 4047,
+        "128": 2646,
+        "144": 1830,
+        "160": 1443,
+        "176": 1055,
+        "192": 795,
+        "200": 4055
+      },
+      "mean_spp": 86.95967881944445,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 571.6067877807654,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "b5e5781cb439afd74d4f7553b4923411df9f60947317394f5344f5e29c635080",
+      "scene": "a484a132d590f5402965774cf0188b5a48a3093e7a150916a1bed263fc2c1535",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 16028408,
+        "secondary": 18539523,
+        "shadow": 14878211,
+        "blocked": 2403813,
+        "transparent": 0,
+        "hit": 21742415,
+        "miss": 12825516,
+        "errors": 0,
+        "principled": 21741922,
+        "glass": 363,
+        "reflection": 2131351,
+        "refraction": 235,
+        "textured": 240122,
+        "hair": 71762,
+        "converged": 180265,
+        "multi": 4514918
+      },
+      "y": 1920
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.049409535713493824,
+        "sha256": "1fe7cf856ba5a5e2da6fe78afe61d127eccef6b1aab81ae2e08b54558c2f129c"
+      },
+      "sample_counts": {
+        "80": 164146,
+        "96": 6236,
+        "112": 3518,
+        "128": 2362,
+        "144": 1570,
+        "160": 1219,
+        "176": 884,
+        "192": 736,
+        "200": 3649
+      },
+      "mean_spp": 86.12469618055556,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 530.1317619089969,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "d0f4dd2923d491981e59999193a7cc90aa29f1a3fb6613adca66a51c57d097df",
+      "scene": "9c05cdd0a71e69e5603dcb22a407f3b328220e8653336182613c5efffb022d08",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 15874504,
+        "secondary": 18088948,
+        "shadow": 14642575,
+        "blocked": 2064392,
+        "transparent": 0,
+        "hit": 21087151,
+        "miss": 12876301,
+        "errors": 0,
+        "principled": 21086911,
+        "glass": 202,
+        "reflection": 2089767,
+        "refraction": 130,
+        "textured": 531729,
+        "hair": 72805,
+        "converged": 180671,
+        "multi": 4116458
+      },
+      "y": 1968
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.0478708827868104,
+        "sha256": "d8eb14daae6bd6541ed615e7986165c2d842d1021309b31419163586bb35681d"
+      },
+      "sample_counts": {
+        "80": 166369,
+        "96": 5930,
+        "112": 3286,
+        "128": 2058,
+        "144": 1484,
+        "160": 1055,
+        "176": 804,
+        "192": 551,
+        "200": 2783
+      },
+      "mean_spp": 85.159765625,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 451.60974632017314,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "886b16347e8958dc57b6f76556a6b175d2261256f8ef460eb23443e5217ac7e1",
+      "scene": "6cb42ec01150164c5798e6b9c3f63526ab0666b74744cdfacc27b031a2385f8e",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 15696648,
+        "secondary": 17536073,
+        "shadow": 14575600,
+        "blocked": 1904107,
+        "transparent": 0,
+        "hit": 20301728,
+        "miss": 12930993,
+        "errors": 0,
+        "principled": 20301615,
+        "glass": 93,
+        "reflection": 2019478,
+        "refraction": 56,
+        "textured": 882339,
+        "hair": 77368,
+        "converged": 181537,
+        "multi": 3706889
+      },
+      "y": 2016
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.052045082207769156,
+        "sha256": "9757d1994f730e48aa4de821cb6e3c3f6b041c4f31bb3ba279b7bc9c13e51383"
+      },
+      "sample_counts": {
+        "80": 166093,
+        "96": 6285,
+        "112": 3527,
+        "128": 2147,
+        "144": 1483,
+        "160": 1048,
+        "176": 768,
+        "192": 607,
+        "200": 2362
+      },
+      "mean_spp": 84.99340277777777,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 412.7769930292852,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "f00c51b6695c1e1a63f546a5ea9ae3e897e6672084b6407e96ac05e492993cd2",
+      "scene": "cecda1f82d96b58d474cfd3f4e102a79beb398d63a70407e0f17dc53b194cb6a",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 15665984,
+        "secondary": 18071034,
+        "shadow": 14283454,
+        "blocked": 2255007,
+        "transparent": 0,
+        "hit": 20831655,
+        "miss": 12905363,
+        "errors": 0,
+        "principled": 20831589,
+        "glass": 49,
+        "reflection": 2101923,
+        "refraction": 41,
+        "textured": 1094128,
+        "hair": 87064,
+        "converged": 181958,
+        "multi": 4177895
+      },
+      "y": 2064
+    },
+    {
+      "size": [
+        3840,
+        48
+      ],
+      "display_p3": {
+        "seconds": 0.04916059318929911,
+        "sha256": "2b98b6c5f5101f42276c87da00f619b7ff5f8fe08e2e45ea2c3818b232799b65"
+      },
+      "sample_counts": {
+        "80": 166672,
+        "96": 6534,
+        "112": 3366,
+        "128": 2104,
+        "144": 1415,
+        "160": 950,
+        "176": 725,
+        "192": 506,
+        "200": 2048
+      },
+      "mean_spp": 84.62152777777777,
+      "min_samples": 64,
+      "threshold": 0.009999999403953552,
+      "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+      "samples": 200,
+      "bounces": 5,
+      "seconds_including_jit": 369.2800003136508,
+      "sim": false,
+      "arch": "Arch.BLACKHOLE",
+      "nodes": [
+        "0"
+      ],
+      "cores": 110,
+      "ttnn": "0.85.0",
+      "rgba": "11dd2f36ae57255272d2d7845bc710ea84bb92c9bd72d5c2336282a7e49be77c",
+      "scene": "508022cac4938b6b887e9bf52883f2f76d7d44cc78b334f690d1d3ad3a663760",
+      "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+      "counters": {
+        "primary": 15597440,
+        "secondary": 17685884,
+        "shadow": 13724026,
+        "blocked": 1769187,
+        "transparent": 0,
+        "hit": 20271392,
+        "miss": 13011932,
+        "errors": 0,
+        "principled": 20271341,
+        "glass": 32,
+        "reflection": 2054492,
+        "refraction": 23,
+        "textured": 847644,
+        "hair": 81228,
+        "converged": 182272,
+        "multi": 3803706
+      },
+      "y": 2112
+    }
+  ],
+  "rows": 2160,
+  "height": 2160,
+  "kernel_seconds": 15630.481041128747,
+  "elapsed": 16148.328782070894,
+  "identical_crop": false
+}

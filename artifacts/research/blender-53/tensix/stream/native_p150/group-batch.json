@@ -1,0 +1,50 @@
+{
+  "size": [
+    64,
+    64
+  ],
+  "mix": {
+    "texels": 4096,
+    "sha256": "1bc39fc5f2a4f90008035111547cf373618fa8ad87780c7f4970f9624e5159bd",
+    "mode": "HiFi4 matmul + clamp"
+  },
+  "display_p3": {},
+  "sample_counts": {
+    "1": 4096
+  },
+  "mean_spp": 1.0,
+  "min_samples": 64,
+  "threshold": 0.0,
+  "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+  "samples": 1,
+  "bounces": 5,
+  "seconds_including_jit": 0.025486701168119907,
+  "sim": false,
+  "arch": "Arch.BLACKHOLE",
+  "nodes": [
+    "0"
+  ],
+  "cores": 110,
+  "ttnn": "0.85.0",
+  "rgba": "8419042dec263ac100f792b8b57251183bfdbd747cd4faf62f86ef0cf6755a48",
+  "scene": "3b210b4610180036559c4382f8376fec268e1a9bcb479cd637fc01e255d8a4c9",
+  "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+  "counters": {
+    "primary": 4096,
+    "secondary": 405,
+    "shadow": 268,
+    "blocked": 0,
+    "transparent": 0,
+    "hit": 420,
+    "miss": 4081,
+    "errors": 0,
+    "principled": 420,
+    "glass": 0,
+    "reflection": 52,
+    "refraction": 0,
+    "textured": 420,
+    "hair": 0,
+    "converged": 0,
+    "multi": 0
+  }
+}

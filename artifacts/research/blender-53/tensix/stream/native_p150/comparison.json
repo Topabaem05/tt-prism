@@ -1,0 +1,56 @@
+{
+  "quality": {
+    "demo_vs_metal_proxy": {
+      "size": [
+        256,
+        144
+      ],
+      "mae": 5.628616898148148,
+      "psnr_db": 26.255284291746793,
+      "max": 149,
+      "different_pixels": 35698
+    },
+    "demo_vs_downsampled_original": {
+      "psnr_db": 13.488391868360557,
+      "mae": 40.849057798032405
+    },
+    "crop_vs_original": {
+      "psnr_db": 15.028124901561057,
+      "mae": 35.669162326388886
+    },
+    "demo_vs_metal_no_denoise": {
+      "size": [
+        256,
+        144
+      ],
+      "mae": 5.696460865162037,
+      "psnr_db": 26.233678720088484,
+      "max": 149,
+      "different_pixels": 35755
+    }
+  },
+  "linear_p3_error": {
+    "probe": {
+      "max": 0.00034775821661564565,
+      "mean": 0.00013119174884722553
+    },
+    "live": {
+      "max": 0.0006709040948570388,
+      "mean": 3.7630997350964e-05
+    },
+    "demo": {
+      "max": 0.001493555387443335,
+      "mean": 0.00015805528870780258
+    },
+    "crop": {
+      "max": 0.0006916888983899416,
+      "mean": 0.00012645088809683098
+    }
+  },
+  "probe_tile_sim_identical": true,
+  "units": "Metal Blender render median of 3 vs one TTNN generic_op incl JIT and sync. Both exclude denoise and saving. Not identical shader or timer scopes.",
+  "metal_seconds": 1.2789841670310125,
+  "p150_seconds": 83.13090913416818,
+  "relative_to_metal_100": 1.5385182002121625,
+  "sim_center_pixel_error": 6.705522537231445e-08
+}

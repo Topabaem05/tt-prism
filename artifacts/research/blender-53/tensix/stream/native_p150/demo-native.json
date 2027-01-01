@@ -1,0 +1,68 @@
+{
+  "batches": 17,
+  "counters": {
+    "primary": 1843200,
+    "secondary": 2238675,
+    "shadow": 1095650,
+    "blocked": 232460,
+    "transparent": 0,
+    "hit": 2477776,
+    "miss": 1604099,
+    "errors": 0,
+    "principled": 2443727,
+    "glass": 32189,
+    "reflection": 270069,
+    "refraction": 25944,
+    "textured": 835372,
+    "hair": 15588,
+    "converged": 0,
+    "multi": 528707
+  },
+  "seconds": 225.69948808057234,
+  "settings": "DEMO_SETTINGS 396 128 72 200 True 0.009999999776482582 0 TABULATED_SOBOL 5",
+  "last_batch": {
+    "size": [
+      128,
+      72
+    ],
+    "display_p3": {},
+    "sample_counts": {
+      "8": 9216
+    },
+    "mean_spp": 8.0,
+    "min_samples": 64,
+    "threshold": 0.0,
+    "table": "f71c6c141bf056423dafe1e9ae796d1e15b0b2f496a1c512723cb11bc797e454",
+    "samples": 8,
+    "bounces": 5,
+    "seconds_including_jit": 5.690751502756029,
+    "sim": false,
+    "arch": "Arch.BLACKHOLE",
+    "nodes": [
+      "0"
+    ],
+    "cores": 110,
+    "ttnn": "0.85.0",
+    "rgba": "862b653b24be33f9eac9504f6d9385d07e503287990359dcb1d08ddce5e867fe",
+    "scene": "dade6d7db5e120c0ce582d4af4dbd119554f47d4eab6995fad3636665dd0a7c8",
+    "kernel": "e40b747a0ab4f51c5027ac6a874c79ac66a3979bcf53ed82042e256172dc4e4a",
+    "counters": {
+      "primary": 73728,
+      "secondary": 89194,
+      "shadow": 43723,
+      "blocked": 9261,
+      "transparent": 0,
+      "hit": 98734,
+      "miss": 64188,
+      "errors": 0,
+      "principled": 97377,
+      "glass": 1283,
+      "reflection": 10729,
+      "refraction": 1035,
+      "textured": 33298,
+      "hair": 669,
+      "converged": 0,
+      "multi": 20813
+    }
+  }
+}

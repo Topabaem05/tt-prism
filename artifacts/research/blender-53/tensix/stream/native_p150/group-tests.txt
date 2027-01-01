@@ -1,0 +1,4 @@
+PASS: two instances, rerouting, constant math, four mix modes and coat rejection.
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 01:43:02)
+
+Blender quit

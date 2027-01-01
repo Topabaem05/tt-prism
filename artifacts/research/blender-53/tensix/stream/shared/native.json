@@ -1,0 +1,23 @@
+{
+  "version": "5.3.1",
+  "scene": "010_0020-lighting",
+  "frame": 396,
+  "camera": "CAM-Camera",
+  "materials": 82,
+  "packed_images": 23,
+  "device": "CPU",
+  "engine": "CYCLES",
+  "samples": 16,
+  "subdivision": 1,
+  "texture_limit": "OFF",
+  "denoiser": "OPENIMAGEDENOISE",
+  "size": [
+    3840,
+    2160
+  ],
+  "color": "Standard",
+  "look": "Medium Contrast",
+  "alpha": true,
+  "compositing": true,
+  "render_with_exr_seconds": 326.46964534098515
+}

@@ -1,0 +1,6 @@
+Blender 5.3.1
+00:00.061  translation      | WARNING Falling back to standard locale ("C")
+AVAILABLE (('Tenstorrent Blackhole P150 (experimental)', 'P150', 'P150_BLACKHOLE_0', False, False, False, False, True, True, False),)
+PREFERENCES [('Tenstorrent Blackhole P150 (experimental)', 'P150', True)]
+
+Blender quit

@@ -1,0 +1,27 @@
+{
+  "size": [
+    16,
+    16
+  ],
+  "samples": 2,
+  "bounces": 1,
+  "seconds_including_jit": 35.25941752200015,
+  "sim": true,
+  "arch": "Arch.BLACKHOLE",
+  "nodes": [],
+  "cores": 1,
+  "ttnn": "0.85.0",
+  "rgba": "fd05db261aa0f77830dd818a21985e9d90457a9c42b24c09854c132ffd4777c0",
+  "scene": "97193b1f7e1d1ad33822b07744128fff3346798ca41d8d1106085f6fb1bce316",
+  "kernel": "9a6f1a1266c5a9d7ab3a946819c84d7b6a044d912a37c4497fa8f8e687fd07c4",
+  "counters": {
+    "primary": 512,
+    "secondary": 388,
+    "shadow": 329,
+    "blocked": 0,
+    "transparent": 59,
+    "hit": 452,
+    "miss": 448,
+    "errors": 0
+  }
+}

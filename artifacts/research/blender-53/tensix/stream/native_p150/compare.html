@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blender 5.3.1 · P150 4K 렌더 비교</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#141619;color:#f5f3ee;font:16px/1.6 system-ui,sans-serif;word-break:keep-all}
+main{max-width:1550px;margin:auto;padding:clamp(16px,3vw,42px)}
+h1{margin:0;font-size:clamp(24px,3vw,42px);letter-spacing:-.05em}
+small,footer{color:#b7bbc1;font-size:14px}
+header,section,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+section{margin:18px 0}select,button{appearance:auto;color:inherit;background:#262a30;border:1px solid #50555c;padding:9px 13px;border-radius:6px;font:inherit;cursor:pointer}
+button[aria-pressed=true]{color:#121918;background:#95ecd4}figure{width:100%;margin:0;overflow:auto;border-radius:6px;background:#24262a;max-height:78vh}
+#view{position:relative;width:100%;aspect-ratio:16/9;--x:50%;cursor:ew-resize;touch-action:pan-y}
+#view.zoom{width:3840px}img{width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+#left{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+#view:after{content:"";position:absolute;left:var(--x);height:100%;border-left:2px solid white;box-shadow:0 0 4px #0008}
+label{display:block}input{width:100%;accent-color:#95ecd4;margin:14px 0 0}strong{color:#95ecd4}footer{margin-top:18px;border-top:1px solid #414449;padding-top:14px}
+a{color:inherit;text-underline-offset:4px}output{font-variant-numeric:tabular-nums}
+</style>
+<main>
+<header><h1>P150 4K 렌더 비교</h1><small>Blender 5.3.1　/　프레임 396　/　3840 × 2160</small></header>
+<section>
+<strong>왼쪽 · P150 단순화 장면</strong>
+<label>오른쪽　<select id="reference"><option value="metal.png">M5 Pro · 원본 Cycles</option><option value="timing4k.png">M5 Pro · 단순화 장면</option></select></label>
+<button id="zoom" aria-pressed="false">원본 크기</button>
+</section>
+<figure id="frame"><div id="view"><img id="right" src="metal.png" alt="M5 Pro 렌더"><img id="left" src="p150-4k.png" alt="P150 렌더"></div></figure>
+<input id="split" aria-label="왼쪽 P150 화면 비율" type="range" min="0" max="100" step=".1" value="50">
+<nav><small>경계선을 움직여 같은 위치의 재질과 조명을 비교하세요.</small><output id="result"></output></nav>
+<footer>P150은 45개 구간으로 나눠 별도 실행기에서 렌더했습니다. 원본 Cycles에는 복합 노드, 털, 조명과 디노이즈가 포함됩니다. 두 단순화 장면은 기하와 재질 입력을 공유하고 셰이딩과 샘플링 방식에 차이가 있습니다. <a href="README.md">실험 조건과 측정 기록</a><br>장면 출처 · <a href="https://studio.blender.org/blog/blender-5-3-splash-screen-study/">Blender Studio, OVERGROWN</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY</a> · 실험용 재렌더</footer>
+</main>
+<script>
+const el=id=>document.getElementById(id)
+const view=el('view'), split=el('split'), reference=el('reference'), frame=el('frame')
+function setSplit(){view.style.setProperty('--x',split.value+'%')}
+function choose(){el('right').src=reference.value;el('result').textContent=reference.selectedIndex?'PSNR 24.86 dB　·　평균 절대 오차 5.94 / 255':'PSNR 13.17 dB　·　평균 절대 오차 42.35 / 255'}
+function move(e){const box=view.getBoundingClientRect();split.value=(e.clientX-box.left)/box.width*100;setSplit()}
+view.onpointerdown=e=>{view.setPointerCapture(e.pointerId);move(e)}
+view.onpointermove=e=>{if(view.hasPointerCapture(e.pointerId))move(e)}
+split.oninput=setSplit;reference.onchange=choose
+el('zoom').onclick=()=>{const zoom=view.classList.toggle('zoom');el('zoom').setAttribute('aria-pressed',zoom);el('zoom').textContent=zoom?'화면 맞춤':'원본 크기';frame.scrollLeft=view.clientWidth*Number(split.value)/100-frame.clientWidth/2;frame.scrollTop=(view.clientHeight-frame.clientHeight)/2}
+choose();setSplit()
+</script>
+</html>
